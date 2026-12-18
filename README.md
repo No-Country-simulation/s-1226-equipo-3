@@ -89,3 +89,5 @@ Acordar horario, arquitectura y responsables; definir alcance MVP y demo del jue
 [No-Country-simulation/s-1226-equipo-3](https://github.com/No-Country-simulation/s-1226-equipo-3). Rama principal: `main`. La estructura de ramas, CI/CD y arquitectura de aplicación sigue pendiente de definición.
 
 La carpeta `docs/` conserva las fuentes y antecedentes. Este README resume su contenido; no sustituye el requerimiento oficial ni formaliza acuerdos del equipo. Mantener las minutas originales y distinguir propuestas, decisiones de PM y acuerdos colectivos al actualizar la documentación.
+
+> Rama `chore/test-branch-from-develop` creada desde `develop`: cambio menor de verificación del flujo de trabajo.
