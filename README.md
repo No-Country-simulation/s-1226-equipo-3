@@ -61,7 +61,7 @@ Criterios de evaluación: presupuesto objetivo de 0 USD, HTTPS público, evitar 
 | C | Cloudflare / React + Vite | Workers JS/TS | Supabase o Neon |
 | D | Cloudflare / React + Vite | Supabase Edge Functions | Supabase PostgreSQL, Auth, Realtime y Cron |
 
-Las alternativas no constituyen decisiones. Se deben validar cuotas, costos de integraciones, disponibilidad, seguridad y aislamiento multiempresa antes de elegir. No existe todavía guía de instalación de la aplicación ni contratos API aprobados.
+Las alternativas no constituyen decisiones. Se deben validar cuotas, costos de integraciones, disponibilidad, seguridad y aislamiento multiempresa antes de elegir. Ya existe un scaffolding inicial de frontend para desarrollo local; la arquitectura de producción, los contratos API y la integración real con Supabase siguen pendientes de aprobación.
 
 ## Prioridades abiertas
 
@@ -89,3 +89,16 @@ Acordar horario, arquitectura y responsables; definir alcance MVP y demo del jue
 [No-Country-simulation/s-1226-equipo-3](https://github.com/No-Country-simulation/s-1226-equipo-3). Rama principal: `main`. La estructura de ramas, CI/CD y arquitectura de aplicación sigue pendiente de definición.
 
 La carpeta `docs/` conserva las fuentes y antecedentes. Este README resume su contenido; no sustituye el requerimiento oficial ni formaliza acuerdos del equipo. Mantener las minutas originales y distinguir propuestas, decisiones de PM y acuerdos colectivos al actualizar la documentación.
+
+## Inicio del frontend
+
+Requiere Node.js y npm. Desde la raíz del repositorio:
+
+```bash
+npm install
+npm run dev
+```
+
+El proyecto usa React, TypeScript, Vite, Tailwind CSS, React Router y lucide-react. La aplicación inicia con dos empresas de demostración aisladas; los selectores de desarrollo del encabezado permiten cambiar de empresa y rol. Para habilitar el cliente de Supabase, copia `.env.example` a `.env` y completa `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`. Sin esas variables, el demo funciona con datos locales.
+
+El modelo TypeScript está en `src/shared/types/crm.types.ts`; el estado multiempresa de demostración vive en `src/app/`. El archivo `public/_redirects` configura el fallback de rutas de Cloudflare Pages.
