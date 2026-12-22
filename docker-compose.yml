@@ -2,6 +2,7 @@
 services:
   db:
     image: postgres:18
+    container_name: crm-postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-startup_crm_db}
@@ -11,6 +12,7 @@ services:
       - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql
+      - ./backend/init:/docker-entrypoint-initdb.d:ro
 
 volumes:
   postgres_data:
