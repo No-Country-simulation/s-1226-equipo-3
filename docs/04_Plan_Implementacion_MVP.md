@@ -7,7 +7,7 @@
 **Integraciones:** WhatsApp Cloud API y Brevo detrás de interfaces, con proveedores mock en el MVP
 **Modalidad:** MVP funcional en 10 días hábiles
 
-**Estado de avance (22 dic 2026):** fundación multi-tenant (`feature/backend-foundation`) y autenticación JWT (`feature/backend-auth`: BE-05..07) implementadas; login, `/auth/me`, refresh/logout, roles `ADMIN`/`AGENT`, errores RFC 7807 y Swagger operativos. Tests de backend en verde. Próximo bloque: usuarios y funnel/tags.
+**Estado de avance (22 dic 2026):** fundación multi-tenant (`feature/backend-foundation`), autenticación JWT y usuarios (`feature/backend-auth`: BE-05..08) implementados; login, `/auth/me`, refresh/logout, roles `ADMIN`/`AGENT`, errores RFC 7807, gestión de usuarios y Swagger operativos. Tests de backend en verde. Próximo bloque: funnel/tags y contactos.
 
 > Este documento adapta `STARTUP_CRM_IMPLEMENTATION_PLAN.md` al estado real del repositorio `No-Country-simulation/s-1226-equipo-3` y a las decisiones tomadas el 22 de diciembre de 2026. La documentación está en español; el código, la base de datos y los valores de enum están en inglés.
 

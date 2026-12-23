@@ -115,6 +115,33 @@ Variables:
 - `JWT_REFRESH_TTL_DAYS`: 30 por defecto.
 - `FRONTEND_ORIGIN`: origen permitido por CORS (default `http://localhost:5173`).
 
+## Usuarios
+
+Solo `ADMIN`:
+
+| Método | Ruta |
+|---|---|
+| `GET` | `/api/v1/users?page=0&size=20&search=` |
+| `POST` | `/api/v1/users` |
+| `PATCH` | `/api/v1/users/{id}` |
+| `DELETE` | `/api/v1/users/{id}` (desactiva, no borra) |
+
+`POST`:
+
+```json
+{"email":"agent@startupcrm.dev","fullName":"Sam Agente","password":"Agent123!","role":"AGENT"}
+```
+
+`PATCH`:
+
+```json
+{"fullName":"Sam Agente","role":"AGENT","active":true}
+```
+
+`UserResponse`: `{id,email,fullName,role,active,createdAt,updatedAt}`.
+
+Reglas: `company_id` sale del token, `404` para usuarios de otra empresa, `409` para email duplicado o para dejar la empresa sin administrador activo.
+
 ## Datos de desarrollo
 
 Con cualquier perfil distinto de `prod`, al arrancar se crea (si la base está vacía):
@@ -174,4 +201,4 @@ backend/
 
 ## Estado del desarrollo
 
-Fundación del MVP + autenticación JWT (BE-05, BE-06 y BE-07): esquema multi-tenant, entidades base, seed local, health, Swagger, seguridad con roles `ADMIN`/`AGENT`, login, `/auth/me`, refresh y logout. Siguen contactos, funnel, tags, inbox, tareas y dashboard según el plan adaptado.
+Fundación del MVP, autenticación JWT y usuarios (BE-05 a BE-08): esquema multi-tenant, entidades base, seed local, health, Swagger, seguridad con roles `ADMIN`/`AGENT`, login, `/auth/me`, refresh, logout y gestión de usuarios por empresa. Siguen funnel, tags, contactos, inbox, tareas y dashboard según el plan adaptado.
