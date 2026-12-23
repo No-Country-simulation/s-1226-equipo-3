@@ -120,6 +120,7 @@ La planificación preliminar se conserva en la documentación y no representa co
 | [01 — Definición del producto](docs/01_Definicion_Producto.md) | Problema, solución, actores, flujo, multiempresa y reglas; aprobado por PM, pendiente de ratificación colectiva. |
 | [02 — Estado y planning Sprint 1](docs/02_Status_y_Planning_Sprint_1.md) | Calendario, estado operativo, alternativas técnicas, riesgos, propuestas y asuntos pendientes. |
 | [03 — Equipo, disponibilidad y participación](docs/03_Equipo_Disponibilidad_y_Participacion.md) | Perfiles, competencias declaradas, horarios y distribución preliminar sin aceptación formal. |
+| [04 — Plan de implementación MVP](docs/04_Plan_Implementacion_MVP.md) | Plan adaptado al repo y al frontend: alcance, arquitectura, modelo de datos, endpoints, backlog, cronograma, pruebas y riesgos. |
 | [Minuta 01 — 10 de diciembre](docs/Minuta_01_Startup_CRM_2026-12-10.md) | Primer encuentro de Semana 0 y propuesta tecnológica inicial. |
 | [Minuta 02 — 11 de diciembre](docs/Minuta_02_Startup_CRM_2026-12-11.md) | Segundo encuentro, disponibilidad y continuidad de la organización. |
 
