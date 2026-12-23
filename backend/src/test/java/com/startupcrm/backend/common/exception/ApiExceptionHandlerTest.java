@@ -51,18 +51,18 @@ class ApiExceptionHandlerTest {
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
 								{
-								  "fullName": "",
+								  "firstName": "",
 								  "email": "invalid",
 								  "type": "LEAD",
-								  "funnelStageId": 0
+								  "stageId": 0
 								}
 								"""))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.status").value(400))
 				.andExpect(jsonPath("$.path").value("/test/contacts"))
-				.andExpect(jsonPath("$.validationErrors.fullName").exists())
+				.andExpect(jsonPath("$.validationErrors.firstName").exists())
 				.andExpect(jsonPath("$.validationErrors.email").exists())
-				.andExpect(jsonPath("$.validationErrors.funnelStageId").exists());
+				.andExpect(jsonPath("$.validationErrors.stageId").exists());
 	}
 
 	@Test

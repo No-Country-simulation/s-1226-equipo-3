@@ -12,7 +12,7 @@ public record ContactResponse(
 		String company,
 		String notes,
 		ContactType type,
-		Long funnelStageId,
+		Long stageId,
 		String commercialStatus,
 		Long assignedToUserId,
 		List<String> tags) {

@@ -81,7 +81,7 @@ Propuesta inicial de Semana 0:
 
 La propuesta tecnológica general todavía no está ratificada colectivamente.
 
-La rama `back` contiene una configuración inicial de backend con Java, Spring Boot, Maven y PostgreSQL, además de archivos Docker para facilitar la preparación del entorno local.
+La rama `feature/backend-foundation` consolida el trabajo de backend (`back` + `feature/backend`) con Java, Spring Boot, Maven, PostgreSQL, Flyway y archivos Docker para facilitar la preparación del entorno local.
 
 ### Criterios de evaluación
 
@@ -150,10 +150,10 @@ git clone https://github.com/No-Country-simulation/s-1226-equipo-3.git
 cd s-1226-equipo-3
 ```
 
-Para utilizar la configuración de backend publicada en la rama `back`:
+Para utilizar la configuración de backend de la rama de trabajo:
 
 ```bash
-git checkout back
+git checkout feature/backend-foundation
 ```
 
 ### 2. Configurar las variables de entorno
@@ -256,13 +256,13 @@ cd backend
 Compilar y ejecutar las pruebas:
 
 ```cmd
-mvn clean test
+mvnw.cmd clean test
 ```
 
 Iniciar la aplicación:
 
 ```cmd
-mvn spring-boot:run
+mvnw.cmd spring-boot:run
 ```
 
 El backend estará disponible en:
@@ -270,6 +270,15 @@ El backend estará disponible en:
 ```text
 http://localhost:8080
 ```
+
+Health:
+
+```text
+http://localhost:8080/health
+http://localhost:8080/api/v1/health
+```
+
+Datos de desarrollo (perfil distinto de `prod`): `admin@startupcrm.dev` / `Admin123!` y `agent@startupcrm.dev` / `Agent123!`. El detalle está en [backend/README.md](backend/README.md).
 
 Para detener la aplicación, presionar `Ctrl + C`.
 
@@ -294,11 +303,11 @@ Ramas de trabajo y colaboración:
 
 - `main`: rama principal del repositorio.
 - `develop`: rama de integración.
-- `back`: trabajo del backend.
+- `feature/backend-foundation`: rama de trabajo del backend (fundación del MVP).
 
 Los cambios deben compartirse mediante commits y Pull Requests, respetando la organización de ramas y los acuerdos del equipo.
 
-La configuración Docker está incorporada en la rama `back`:
+La configuración Docker está incorporada en la rama `feature/backend-foundation`:
 
 - `docker-compose.yml`
 - `.env.example`
