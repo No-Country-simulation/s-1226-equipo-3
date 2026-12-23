@@ -430,3 +430,39 @@ Los módulos de autenticación, autorización, gestión completa de contactos, c
 Proyecto:
 
 https://github.com/No-Country-simulation/s-1226-equipo-3
+
+## Autenticación JWT
+
+Endpoints disponibles:
+
+| Método | Ruta | Acceso |
+|---|---|---|
+| POST | `/api/v1/auth/login` | Público |
+| GET | `/api/v1/auth/me` | Bearer JWT |
+| POST | `/api/v1/auth/refresh` | Público con refresh token |
+| POST | `/api/v1/auth/logout` | Bearer JWT |
+
+Variables de configuración:
+
+- `JWT_SECRET`: secreto de al menos 32 caracteres.
+- `JWT_ACCESS_TTL_MINUTES`: duración del access token (60 por defecto).
+- `JWT_REFRESH_TTL_DAYS`: duración del refresh token (30 por defecto).
+- `FRONTEND_ORIGIN`: origen permitido por CORS (`http://localhost:5173` por defecto).
+
+## Datos de desarrollo
+
+En perfiles distintos de `prod`, el seed local puede crear una empresa demo, usuarios de prueba, etapas del funnel y etiquetas.
+
+Credenciales de desarrollo informadas por la implementación:
+
+- Administrador: `admin@startupcrm.dev`
+- Agente: `agent@startupcrm.dev`
+
+No utilizar credenciales de desarrollo en entornos compartidos o productivos.
+
+## Migraciones
+
+- Ubicación: `src/main/resources/db/migration`.
+- Migraciones administradas mediante Flyway.
+- `spring.jpa.hibernate.ddl-auto=validate`.
+- No modificar migraciones que ya fueron aplicadas: crear una nueva versión, por ejemplo `V2__...`.
