@@ -84,6 +84,11 @@ Health:
 - `GET http://localhost:8080/health`
 - `GET http://localhost:8080/api/v1/health`
 
+Documentación API:
+
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+
 ## Datos de desarrollo
 
 Con cualquier perfil distinto de `prod`, al arrancar se crea (si la base está vacía):
