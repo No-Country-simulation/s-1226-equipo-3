@@ -133,154 +133,29 @@ La planificación preliminar se conserva en la documentación y no representa co
 
 ## Entorno de desarrollo Backend
 
-Esta sección describe cómo preparar un entorno local de desarrollo con Java, Spring Boot, Maven, Docker y PostgreSQL.
+El backend requiere JDK 21 y Docker Compose. Incluye Maven Wrapper, por lo que
+no es necesario instalar Maven. La guía completa de configuración, variables
+de entorno y OpenAPI está en [backend/README.md](backend/README.md).
 
-### Requisitos
+Inicio rápido desde la raíz del repositorio, en PowerShell:
 
-- Java JDK 21.
-- Maven.
-- Docker Desktop.
-- Git.
-- Visual Studio Code o IntelliJ IDEA.
-
-### 1. Clonar el repositorio
-
-```bash
-git clone https://github.com/No-Country-simulation/s-1226-equipo-3.git
-cd s-1226-equipo-3
+```powershell
+Copy-Item .env.example .env
+# Reemplaza DB_PASSWORD en .env por una clave local propia.
+docker compose up -d db
+$env:DB_URL = "jdbc:postgresql://localhost:5433/startup_crm_db"
+$env:DB_USERNAME = "startupcrm"
+$env:DB_PASSWORD = "la misma clave configurada en .env"
+Set-Location backend
+.\mvnw.cmd test
+.\mvnw.cmd spring-boot:run
 ```
 
-Para utilizar la configuración de backend publicada en la rama `back`:
-
-```bash
-git checkout back
-```
-
-### 2. Configurar las variables de entorno
-
-Crear el archivo local `.env` a partir del ejemplo:
-
-```cmd
-copy .env.example .env
-```
-
-Abrir `.env` y configurar una contraseña propia:
-
-```env
-POSTGRES_DB=startup_crm_db
-POSTGRES_USER=startupcrm
-DB_PASSWORD=TU_CONTRASEÑA_LOCAL
-POSTGRES_PORT=5433
-```
-
-Cada desarrollador debe utilizar sus propias credenciales locales.
-
-**Importante:** `.env` contiene información privada y no debe subirse a GitHub. El repositorio incluye `.env.example` como referencia.
-
-### 3. Levantar PostgreSQL con Docker
-
-Desde la raíz del repositorio, ejecutar:
-
-```bash
-docker compose up -d
-```
-
-Verificar el estado del servicio:
-
-```bash
-docker compose ps
-```
-
-Consultar los registros:
-
-```bash
-docker compose logs db
-```
-
-La configuración utiliza PostgreSQL 18 y crea automáticamente un volumen Docker persistente para conservar los datos locales.
-
-Para detener los servicios:
-
-```bash
-docker compose down
-```
-
-Este comando conserva el volumen y los datos. No utilizar `docker compose down -v` si se desea conservar la base de datos.
-
-**Nota:** el puerto predeterminado es 5433. Si está ocupado, se puede modificar `POSTGRES_PORT` en `.env` y utilizar el mismo puerto en la configuración de conexión del backend.
-
-### 4. Configuración de conexión del backend
-
-El archivo de configuración se encuentra en:
-
-`backend/src/main/resources/application.properties`
-
-Configuración predeterminada:
-
-| Parámetro | Valor |
-|---|---|
-| Base de datos | startup_crm_db |
-| Usuario | startupcrm |
-| Puerto | 5433 |
-| Servidor | localhost |
-| Motor | PostgreSQL 18 |
-
-URL de conexión:
-
-```text
-jdbc:postgresql://localhost:5433/startup_crm_db
-```
-
-El backend obtiene las credenciales mediante variables de entorno:
-
-- `DB_URL`
-- `DB_USERNAME`
-- `DB_PASSWORD`
-
-Spring Boot no carga automáticamente el archivo `.env`. Para ejecutar el backend desde CMD en Windows, establecer las variables en la misma ventana:
-
-```cmd
-set "DB_URL=jdbc:postgresql://localhost:5433/startup_crm_db"
-set "DB_USERNAME=startupcrm"
-set "DB_PASSWORD=TU_CONTRASEÑA_LOCAL"
-```
-
-### 5. Ejecutar el backend
-
-Desde la raíz del repositorio:
-
-```cmd
-cd backend
-```
-
-Compilar y ejecutar las pruebas:
-
-```cmd
-mvn clean test
-```
-
-Iniciar la aplicación:
-
-```cmd
-mvn spring-boot:run
-```
-
-El backend estará disponible en:
-
-```text
-http://localhost:8080
-```
-
-Para detener la aplicación, presionar `Ctrl + C`.
-
-### 6. Consideraciones para el equipo
-
-- Cada integrante debe contar con su propia instalación local de Docker y PostgreSQL.
-- Cada integrante tendrá su propio volumen y sus propios datos.
-- No compartir contraseñas ni subir archivos `.env`.
-- No subir datos locales de PostgreSQL al repositorio.
-- Verificar que el puerto 5433 esté disponible antes de levantar el servicio.
-- Mantener las variables de conexión consistentes entre Docker y Spring Boot.
+La aplicación escucha en `http://localhost:8080`; Swagger UI está en
+`http://localhost:8080/swagger-ui.html`. Todavía no hay endpoints de negocio.
+El archivo `.env` es para Docker Compose; Spring Boot no lo carga
+automáticamente. Mantén sincronizados `POSTGRES_PORT` y `DB_URL` si cambias el
+puerto local.
 
 ---
 
