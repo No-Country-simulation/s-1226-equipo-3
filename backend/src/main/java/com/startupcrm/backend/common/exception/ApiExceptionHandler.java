@@ -98,6 +98,13 @@ public class ApiExceptionHandler {
 		return problem(HttpStatus.FORBIDDEN, "FORBIDDEN", "Access denied", request, List.of());
 	}
 
+	@ExceptionHandler(ConflictException.class)
+	public ResponseEntity<ProblemResponse> handleConflictException(
+			ConflictException exception,
+			HttpServletRequest request) {
+		return problem(HttpStatus.CONFLICT, "CONFLICT", exception.getMessage(), request, List.of());
+	}
+
 	@ExceptionHandler(DataIntegrityViolationException.class)
 	public ResponseEntity<ProblemResponse> handleConflict(
 			DataIntegrityViolationException exception,

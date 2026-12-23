@@ -1,4 +1,5 @@
 
+
 # Startup CRM - Backend
 
 Backend de Startup CRM, una aplicación web para centralizar contactos, clientes y comunicaciones de equipos comerciales.
@@ -18,6 +19,7 @@ El backend proporciona la lógica de negocio, persistencia, validación y servic
 - Maven Wrapper.
 - Docker.
 - Springdoc OpenAPI / Swagger UI.
+- JWT para autenticación.
 
 ## Requisitos
 
@@ -48,6 +50,11 @@ POSTGRES_PORT=5433
 DB_URL=jdbc:postgresql://localhost:5433/startup_crm_db
 DB_USERNAME=startupcrm
 DB_PASSWORD=TU_CONTRASEÑA_LOCAL
+
+JWT_SECRET=CAMBIAR_POR_UN_SECRETO_LARGO_DE_32_CHARS_MINIMO
+JWT_ACCESS_TTL_MINUTES=60
+JWT_REFRESH_TTL_DAYS=30
+FRONTEND_ORIGIN=http://localhost:5173
 ```
 
 No subir el archivo `.env` a GitHub ni compartir credenciales.
@@ -63,8 +70,12 @@ No subir el archivo `.env` a GitHub ni compartir credenciales.
 | `POSTGRES_USER` | Usuario de Docker | `startupcrm` |
 | `POSTGRES_PASSWORD` | Contraseña de Docker | Configurar localmente |
 | `POSTGRES_PORT` | Puerto local publicado | `5433` |
+| `JWT_SECRET` | Secreto para firmar tokens JWT | Configurar localmente |
+| `JWT_ACCESS_TTL_MINUTES` | Duración del access token | `60` |
+| `JWT_REFRESH_TTL_DAYS` | Duración del refresh token | `30` |
+| `FRONTEND_ORIGIN` | Origen permitido por CORS | `http://localhost:5173` |
 
-**Importante:** Docker Compose lee automáticamente el archivo `.env`, pero Spring Boot no lo carga automáticamente. Las variables `DB_URL`, `DB_USERNAME` y `DB_PASSWORD` deben estar disponibles en la terminal donde se inicia la aplicación.
+**Importante:** Docker Compose lee automáticamente el archivo `.env`, pero Spring Boot no lo carga automáticamente. Las variables deben estar disponibles en la terminal donde se inicia la aplicación.
 
 ## PostgreSQL con Docker
 
@@ -108,6 +119,10 @@ Desde la raíz del repositorio, establecer las variables en CMD:
 set "DB_URL=jdbc:postgresql://localhost:5433/startup_crm_db"
 set "DB_USERNAME=startupcrm"
 set "DB_PASSWORD=TU_CONTRASEÑA_LOCAL"
+set "JWT_SECRET=TU_SECRETO_LARGO_DE_AL_MENOS_32_CARACTERES"
+set "JWT_ACCESS_TTL_MINUTES=60"
+set "JWT_REFRESH_TTL_DAYS=30"
+set "FRONTEND_ORIGIN=http://localhost:5173"
 ```
 
 Ingresar al directorio:
@@ -169,6 +184,11 @@ Los registros comerciales pertenecen a una empresa identificada mediante `compan
 - `Contact`: contacto comercial.
 - `Tag`: etiqueta de clasificación.
 
+### Roles de usuario
+
+- `ADMIN`: administrador de la empresa.
+- `AGENT`: agente comercial.
+
 ### Tipos de contacto
 
 El enum `ContactType` contempla:
@@ -177,6 +197,97 @@ El enum `ContactType` contempla:
 - `CUSTOMER`: cliente.
 
 La conversión de un lead a cliente debe conservar su historial y sus interacciones.
+
+## Autenticación JWT
+
+El backend incorpora autenticación mediante JSON Web Tokens (JWT).
+
+Endpoints disponibles:
+
+| Método | Ruta | Acceso |
+|---|---|---|
+| `POST` | `/api/v1/auth/login` | Público |
+| `GET` | `/api/v1/auth/me` | Bearer JWT |
+| `POST` | `/api/v1/auth/refresh` | Público con refresh token |
+| `POST` | `/api/v1/auth/logout` | Bearer JWT |
+
+El contexto de empresa se obtiene de la identidad autenticada y no debe recibirse como un identificador confiable desde el cliente.
+
+Para acceder a endpoints protegidos se debe enviar el token de acceso mediante el encabezado:
+
+```http
+Authorization: Bearer TOKEN_DE_ACCESO
+```
+
+### Variables de autenticación
+
+- `JWT_SECRET`: secreto de al menos 32 caracteres.
+- `JWT_ACCESS_TTL_MINUTES`: duración del access token (60 por defecto).
+- `JWT_REFRESH_TTL_DAYS`: duración del refresh token (30 por defecto).
+- `FRONTEND_ORIGIN`: origen permitido por CORS.
+
+## Gestión de usuarios
+
+La gestión de usuarios está asociada al contexto de empresa.
+
+Solo los usuarios con rol `ADMIN` pueden administrar los usuarios de su empresa.
+
+### Endpoints
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/api/v1/users?page=0&size=20&search=` | Listar y buscar usuarios |
+| `POST` | `/api/v1/users` | Crear usuario |
+| `PATCH` | `/api/v1/users/{id}` | Actualizar usuario |
+| `DELETE` | `/api/v1/users/{id}` | Desactivar usuario |
+
+La operación DELETE desactiva al usuario, no elimina físicamente el registro.
+
+### Crear usuario
+
+Ejemplo de solicitud:
+
+```json
+{
+  "email": "agent@startupcrm.dev",
+  "fullName": "Sam Agente",
+  "password": "Agent123!",
+  "role": "AGENT"
+}
+```
+
+### Actualizar usuario
+
+Ejemplo de solicitud:
+
+```json
+{
+  "fullName": "Sam Agente",
+  "role": "AGENT",
+  "active": true
+}
+```
+
+### Respuesta de usuario
+
+`UserResponse` contempla:
+
+- `id`
+- `email`
+- `fullName`
+- `role`
+- `active`
+- `createdAt`
+- `updatedAt`
+
+### Reglas de negocio
+
+- El `company_id` se obtiene del token autenticado.
+- Un administrador solo puede gestionar usuarios de su empresa.
+- Los usuarios pertenecientes a otra empresa no deben quedar expuestos.
+- Un email duplicado dentro de la empresa genera un conflicto.
+- No se permite dejar una empresa sin un administrador activo.
+- La desactivación conserva el registro del usuario.
 
 ## DTOs de contactos
 
@@ -192,16 +303,16 @@ Campos principales:
 
 | Campo | Descripción |
 |---|---|
-| `firstName` | Nombre del contacto. |
-| `lastName` | Apellido. |
-| `email` | Correo electrónico. |
-| `phone` | Teléfono. |
-| `company` | Empresa del contacto. |
-| `notes` | Observaciones. |
-| `type` | Tipo: `LEAD` o `CUSTOMER`. |
-| `funnelStageId` | Identificador de la etapa comercial. |
-| `tagIds` | Identificadores de etiquetas. |
-| `assignedToUserId` | Usuario responsable. |
+| `firstName` | Nombre del contacto |
+| `lastName` | Apellido |
+| `email` | Correo electrónico |
+| `phone` | Teléfono |
+| `company` | Empresa del contacto |
+| `notes` | Observaciones |
+| `type` | Tipo: `LEAD` o `CUSTOMER` |
+| `funnelStageId` | Identificador de la etapa comercial |
+| `tagIds` | Identificadores de etiquetas |
+| `assignedToUserId` | Usuario responsable |
 
 Ejemplo ilustrativo del contrato:
 
@@ -250,27 +361,17 @@ Los ejemplos describen contratos de datos Java y no garantizan la existencia de 
 
 El backend incorpora un manejador global de excepciones mediante `ApiExceptionHandler`.
 
-La estructura de respuesta contempla:
+La estructura de respuesta contempla errores estandarizados mediante RFC 7807 y los componentes de respuesta correspondientes.
 
-```json
-{
-  "timestamp": "2026-12-26T12:00:00Z",
-  "status": 400,
-  "error": "Bad Request",
-  "message": "Request validation failed",
-  "path": "/ruta/solicitada",
-  "validationErrors": {
-    "firstName": "must not be blank"
-  }
-}
-```
-
-Errores contemplados:
+Los errores contemplados incluyen:
 
 - `400 Bad Request`: errores de validación o JSON inválido.
-- `404 Not Found`: recurso no encontrado mediante `ResourceNotFoundException`.
+- `401 Unauthorized`: autenticación ausente o inválida.
+- `403 Forbidden`: permisos insuficientes.
+- `404 Not Found`: recurso no encontrado.
+- `409 Conflict`: conflictos con reglas de negocio o datos duplicados.
 
-La estructura permite centralizar el tratamiento de errores de la API.
+Los errores de validación pueden incluir detalles de los campos que produjeron el problema.
 
 ## Canales de comunicación
 
@@ -324,6 +425,11 @@ En entornos distintos de producción puede preparar:
 - Etapas del embudo comercial.
 - Etiquetas de ejemplo.
 
+Credenciales de desarrollo informadas por la implementación:
+
+- Administrador: `admin@startupcrm.dev`
+- Agente: `agent@startupcrm.dev`
+
 Las credenciales de demostración deben utilizarse únicamente en entornos locales controlados. Nunca deben utilizarse en producción ni en entornos compartidos.
 
 ## Pruebas
@@ -351,6 +457,7 @@ backend/
 ├── src/
 │   ├── main/
 │   │   ├── java/com/startupcrm/backend/
+│   │   │   ├── auth/
 │   │   │   ├── channel/
 │   │   │   ├── common/
 │   │   │   ├── company/
@@ -392,12 +499,12 @@ Se recomienda utilizar Conventional Commits:
 
 | Prefijo | Uso |
 |---|---|
-| `feat` | Nueva funcionalidad. |
-| `fix` | Corrección de errores. |
-| `docs` | Documentación. |
-| `refactor` | Refactorización. |
-| `test` | Pruebas. |
-| `chore` | Mantenimiento. |
+| `feat` | Nueva funcionalidad |
+| `fix` | Corrección de errores |
+| `docs` | Documentación |
+| `refactor` | Refactorización |
+| `test` | Pruebas |
+| `chore` | Mantenimiento |
 
 Ejemplos:
 
@@ -422,47 +529,15 @@ La fundación del MVP incorpora:
 - Configuración de manejo de errores.
 - DTOs y validaciones de contactos.
 - Controlador de estado del servicio.
+- Documentación OpenAPI y Swagger.
+- Autenticación y autorización mediante JWT.
+- Contexto de empresa asociado a la identidad autenticada.
+- Gestión de usuarios por empresa.
 
-Los módulos de autenticación, autorización, gestión completa de contactos, conversaciones, tareas y métricas deben integrarse y validarse progresivamente.
+Los módulos de funnel, tags, contactos, conversaciones, tareas y métricas deben continuar integrándose y validándose progresivamente según el plan adaptado del MVP.
 
 ## Repositorio
 
 Proyecto:
 
 https://github.com/No-Country-simulation/s-1226-equipo-3
-
-## Autenticación JWT
-
-Endpoints disponibles:
-
-| Método | Ruta | Acceso |
-|---|---|---|
-| POST | `/api/v1/auth/login` | Público |
-| GET | `/api/v1/auth/me` | Bearer JWT |
-| POST | `/api/v1/auth/refresh` | Público con refresh token |
-| POST | `/api/v1/auth/logout` | Bearer JWT |
-
-Variables de configuración:
-
-- `JWT_SECRET`: secreto de al menos 32 caracteres.
-- `JWT_ACCESS_TTL_MINUTES`: duración del access token (60 por defecto).
-- `JWT_REFRESH_TTL_DAYS`: duración del refresh token (30 por defecto).
-- `FRONTEND_ORIGIN`: origen permitido por CORS (`http://localhost:5173` por defecto).
-
-## Datos de desarrollo
-
-En perfiles distintos de `prod`, el seed local puede crear una empresa demo, usuarios de prueba, etapas del funnel y etiquetas.
-
-Credenciales de desarrollo informadas por la implementación:
-
-- Administrador: `admin@startupcrm.dev`
-- Agente: `agent@startupcrm.dev`
-
-No utilizar credenciales de desarrollo en entornos compartidos o productivos.
-
-## Migraciones
-
-- Ubicación: `src/main/resources/db/migration`.
-- Migraciones administradas mediante Flyway.
-- `spring.jpa.hibernate.ddl-auto=validate`.
-- No modificar migraciones que ya fueron aplicadas: crear una nueva versión, por ejemplo `V2__...`.
