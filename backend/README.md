@@ -89,6 +89,32 @@ Documentación API:
 - Swagger UI: `http://localhost:8080/swagger-ui.html`
 - OpenAPI JSON: `http://localhost:8080/v3/api-docs`
 
+## Autenticación
+
+Endpoints:
+
+| Método | Ruta | Acceso |
+|---|---|---|
+| `POST` | `/api/v1/auth/login` | Público |
+| `GET` | `/api/v1/auth/me` | Bearer JWT |
+| `POST` | `/api/v1/auth/refresh` | Público con refresh token |
+| `POST` | `/api/v1/auth/logout` | Bearer JWT |
+
+Ejemplo de login:
+
+```powershell
+$body = @{ email = 'admin@startupcrm.dev'; password = 'Admin123!' } | ConvertTo-Json
+$response = Invoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/v1/auth/login' -ContentType 'application/json' -Body $body
+$response.accessToken
+```
+
+Variables:
+
+- `JWT_SECRET`: mínimo 32 caracteres.
+- `JWT_ACCESS_TTL_MINUTES`: 60 por defecto.
+- `JWT_REFRESH_TTL_DAYS`: 30 por defecto.
+- `FRONTEND_ORIGIN`: origen permitido por CORS (default `http://localhost:5173`).
+
 ## Datos de desarrollo
 
 Con cualquier perfil distinto de `prod`, al arrancar se crea (si la base está vacía):
@@ -128,13 +154,14 @@ backend/
 ├── src/
 │   ├── main/
 │   │   ├── java/com/startupcrm/backend/
-│   │   │   ├── common/       # BaseEntity, health, errores
+│   │   │   ├── auth/         # JWT, seguridad y endpoints de auth
+│   │   │   ├── common/       # BaseEntity, health, TraceId, errores
 │   │   │   ├── company/      # Company
-│   │   │   ├── config/       # Beans y seed local
+│   │   │   ├── config/       # Beans, OpenAPI y seed local
 │   │   │   ├── contact/      # DTOs de contacto
 │   │   │   ├── funnel/       # FunnelStage
 │   │   │   ├── tag/          # Tag
-│   │   │   └── user/         # User, UserRole
+│   │   │   └── user/         # User, UserRole, UserRepository
 │   │   └── resources/
 │   │       ├── application.properties
 │   │       └── db/migration/
@@ -147,4 +174,4 @@ backend/
 
 ## Estado del desarrollo
 
-Fundación del MVP: esquema multi-tenant, entidades base (`Company`, `User`, `FunnelStage`, `Tag`), seed local, health y configuración de Flyway. Los módulos de autenticación, contactos, inbox, tareas y dashboard se implementan a continuación según el plan adaptado.
+Fundación del MVP + autenticación JWT (BE-05, BE-06 y BE-07): esquema multi-tenant, entidades base, seed local, health, Swagger, seguridad con roles `ADMIN`/`AGENT`, login, `/auth/me`, refresh y logout. Siguen contactos, funnel, tags, inbox, tareas y dashboard según el plan adaptado.
