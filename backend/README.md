@@ -237,6 +237,10 @@ Si el primer arranque se hace directamente con `SPRING_PROFILES_ACTIVE=prod` sob
 - El plan `Free` de Render suspende el Web Service tras 15 minutos sin tráfico (la primera petición siguiente tarda ~1 minuto en responder) y la base PostgreSQL gratuita expira a los 30 días. Para un entorno estable, usar plan pago o una base externa.
 - Los cambios de esquema se agregan como nuevas migraciones `V2__...` en `src/main/resources/db/migration`; Flyway las ejecuta al reiniciar el servicio. No editar migraciones ya aplicadas.
 
+## Contrato de canales (mocks locales)
+
+`ChannelProvider` abstrae el envío de mensajes con `ChannelType.EMAIL` y `ChannelType.WHATSAPP`. Las implementaciones `EmailMockChannelProvider` y `WhatsAppMockChannelProvider` devuelven `ProviderStatus.ACCEPTED` con un `providerMessageId` con prefijo `mock-`; **no envían** correos ni mensajes reales. `ProviderResponse.rejected(...)` permite representar un rechazo con su motivo. Todavía no hay endpoints ni persistencia para conversaciones o mensajes.
+
 ## Estructura
 
 ```text
@@ -245,6 +249,7 @@ backend/
 │   ├── main/
 │   │   ├── java/com/startupcrm/backend/
 │   │   │   ├── auth/         # JWT, seguridad y endpoints de auth
+│   │   │   ├── channel/      # ChannelProvider y mocks de Email/WhatsApp
 │   │   │   ├── common/       # BaseEntity, health, TraceId, errores
 │   │   │   ├── company/      # Company
 │   │   │   ├── config/       # Beans, OpenAPI y seed local
@@ -264,4 +269,4 @@ backend/
 
 ## Estado del desarrollo
 
-Fundación del MVP, autenticación JWT y usuarios (BE-05 a BE-08): esquema multi-tenant, entidades base, seed local, health, Swagger, seguridad con roles `ADMIN`/`AGENT`, login, `/auth/me`, refresh, logout y gestión de usuarios por empresa. Siguen funnel, tags, contactos, inbox, tareas y dashboard según el plan adaptado.
+Fundación del MVP, autenticación JWT y usuarios (BE-05 a BE-08): esquema multi-tenant, entidades base, seed local, health, Swagger, seguridad con roles `ADMIN`/`AGENT`, login, `/auth/me`, refresh, logout y gestión de usuarios por empresa. Se incorporó el contrato de canales con mocks locales de Email/WhatsApp y ejemplos OpenAPI alineados con los DTOs del plan adaptado. Siguen funnel, tags, contactos, inbox, tareas y dashboard según el plan adaptado.
