@@ -1,64 +1,241 @@
 # Startup CRM – Backend
 
-Backend de Startup CRM, una aplicación web orientada a centralizar la gestión de contactos, clientes y comunicaciones de equipos comerciales.
+Backend de Startup CRM, una aplicación web para centralizar contactos, clientes y comunicaciones de equipos comerciales.
 
-## Tecnologías
+## Stack
 
 - Java 21
-- Spring Boot
+- Spring Boot 4.2
 - Spring Data JPA / Hibernate
 - PostgreSQL
+- Flyway
 - Maven
-- Docker
+- Docker (PostgreSQL local e imagen del backend para Render)
 
 ## Requisitos
 
-- JDK 21
-- Docker Desktop
-- Git
+- JDK 21 (`JAVA_HOME` apuntando al JDK 21).
+- Docker Desktop o una instancia local de PostgreSQL.
+- Git.
 
 ## Base de datos
 
-El proyecto utiliza PostgreSQL.
-
-Para el entorno local, se puede iniciar una instancia mediante Docker:
+Desde la raíz del repositorio:
 
 ```bash
-docker run -d --name startup-crm-db --restart unless-stopped -e POSTGRES_DB=startup_crm_db -e POSTGRES_USER=startupcrm -e POSTGRES_PASSWORD=TU_PASSWORD -p 5433:5432 -v startup_crm_data:/var/lib/postgresql postgres:18
+docker compose up -d
 ```
 
-Configurar las siguientes variables de entorno:
+La configuración levanta PostgreSQL 18 en el puerto `5433` y crea el volumen persistente `postgres_data`.
 
-- `DB_URL`: URL de conexión a PostgreSQL.
-- `DB_USERNAME`: usuario de la base de datos.
-- `DB_PASSWORD`: contraseña de la base de datos.
+Variables del archivo `.env` (copiar desde `.env.example`):
+
+```env
+POSTGRES_DB=startup_crm_db
+POSTGRES_USER=startupcrm
+DB_PASSWORD=CAMBIAR_POR_UNA_CLAVE_PROPIA
+POSTGRES_PORT=5433
+```
+
+Para detener la base sin borrar datos:
+
+```bash
+docker compose down
+```
+
+Para reiniciar desde cero (borra el volumen y vuelve a aplicar Flyway):
+
+```bash
+docker compose down -v
+docker compose up -d
+```
 
 ## Configuración local
 
-La configuración se encuentra en:
+El backend lee:
 
-`src/main/resources/application.properties`
+- `DB_URL`: por defecto `jdbc:postgresql://localhost:5433/startup_crm_db`.
+- `DB_USERNAME`: por defecto `startupcrm`.
+- `DB_PASSWORD`: obligatoria.
 
-No guardar contraseñas ni credenciales reales en el repositorio.
+Spring Boot no carga `.env` automáticamente. En PowerShell:
+
+```powershell
+$env:DB_PASSWORD='TU_CLAVE_LOCAL'
+```
+
+En CMD:
+
+```cmd
+set DB_PASSWORD=TU_CLAVE_LOCAL
+```
 
 ## Ejecutar el backend
 
-En Windows (CMD):
-
 ```cmd
-set DB_PASSWORD=TU_PASSWORD
+cd backend
 mvnw.cmd spring-boot:run
 ```
 
-El servidor se inicia en:
+El servidor queda en `http://localhost:8080`.
 
-`http://localhost:8080`
+Health:
 
-## Compilar el proyecto
+- `GET http://localhost:8080/health`
+- `GET http://localhost:8080/api/v1/health`
+
+Documentación API:
+
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+
+## Autenticación
+
+Endpoints:
+
+| Método | Ruta | Acceso |
+|---|---|---|
+| `POST` | `/api/v1/auth/login` | Público |
+| `GET` | `/api/v1/auth/me` | Bearer JWT |
+| `POST` | `/api/v1/auth/refresh` | Público con refresh token |
+| `POST` | `/api/v1/auth/logout` | Bearer JWT |
+
+Ejemplo de login:
+
+```powershell
+$body = @{ email = 'admin@startupcrm.dev'; password = 'Admin123!' } | ConvertTo-Json
+$response = Invoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/v1/auth/login' -ContentType 'application/json' -Body $body
+$response.accessToken
+```
+
+Variables:
+
+- `JWT_SECRET`: mínimo 32 caracteres.
+- `JWT_ACCESS_TTL_MINUTES`: 60 por defecto.
+- `JWT_REFRESH_TTL_DAYS`: 30 por defecto.
+- `FRONTEND_ORIGIN`: origen permitido por CORS (default `http://localhost:5173`).
+
+## Usuarios
+
+Solo `ADMIN`:
+
+| Método | Ruta |
+|---|---|
+| `GET` | `/api/v1/users?page=0&size=20&search=` |
+| `POST` | `/api/v1/users` |
+| `PATCH` | `/api/v1/users/{id}` |
+| `DELETE` | `/api/v1/users/{id}` (desactiva, no borra) |
+
+`POST`:
+
+```json
+{"email":"agent@startupcrm.dev","fullName":"Sam Agente","password":"Agent123!","role":"AGENT"}
+```
+
+`PATCH`:
+
+```json
+{"fullName":"Sam Agente","role":"AGENT","active":true}
+```
+
+`UserResponse`: `{id,email,fullName,role,active,createdAt,updatedAt}`.
+
+Reglas: `company_id` sale del token, `404` para usuarios de otra empresa, `409` para email duplicado o para dejar la empresa sin administrador activo.
+
+## Datos de desarrollo
+
+Con cualquier perfil distinto de `prod`, al arrancar se crea (si la base está vacía):
+
+- Empresa: `Empresa Demo`.
+- Usuario administrador: `admin@startupcrm.dev` / `Admin123!`.
+- Usuario agente: `agent@startupcrm.dev` / `Agent123!`.
+- Etapas del funnel: Nuevo, Contactado, En negociación, Ganado, Perdido.
+- Etiquetas: Prioridad, Demo agendada, Inbound, Renovación.
+
+Cambiar estas credenciales en cualquier entorno compartido.
+
+## Migraciones
+
+- Ubicación: `src/main/resources/db/migration`.
+- Versión inicial: `V1__init_schema.sql` (esquema multi-tenant mínimo, en inglés).
+- `spring.jpa.hibernate.ddl-auto=validate`: Hibernate no crea ni modifica tablas.
+- `spring.flyway.baseline-on-migrate=false`.
+- No editar una migración ya aplicada: crear `V2__...`.
+- Si se aplicó una migración local y se reescribe, reiniciar el volumen con `docker compose down -v`.
+
+## Pruebas
+
+Con la base de datos levantada y las variables configuradas:
 
 ```cmd
-mvnw.cmd clean package
+cd backend
+mvnw.cmd test
 ```
+
+Las pruebas integran el contexto de Spring, aplican Flyway y validan el mapeo de entidades contra PostgreSQL. Usar una base de datos de test separada si se quiere evitar el seed en la base de desarrollo.
+
+## Despliegue en Render con Docker
+
+El backend incluye [`backend/Dockerfile`](Dockerfile) (build multi-stage con Java 21 y Maven Wrapper) para desplegarlo como **Web Service con Docker** en [Render](https://render.com/). Flyway aplica las migraciones al arrancar, sin comandos manuales.
+
+### 1. Base de datos
+
+- En el Dashboard de Render: *New* → *Postgres* (o usar una instancia externa como Supabase/Neon accesible por TCP).
+- Copiar la **Internal Database URL** (misma región que el Web Service; para una BD externa usar la URL pública con SSL), el usuario y la contraseña.
+- La aplicación espera la URL con prefijo `jdbc:`, por ejemplo `jdbc:postgresql://usuario:clave@host:5432/bd?sslmode=require`.
+
+### 2. Web Service (Docker)
+
+1. *New* → *Web Service* → conectar el repositorio `No-Country-simulation/s-1226-equipo-3`.
+2. Configurar:
+
+   | Campo | Valor |
+   |---|---|
+   | Name | `startup-crm-backend` |
+   | Language | `Docker` |
+   | Branch | `feature/backend-auth` (o `develop`/`main` una vez mergeado) |
+   | Dockerfile Path | `backend/Dockerfile` |
+   | Root Directory | vacío (contexto de build = raíz del repo, respeta `.dockerignore`) |
+   | Health Check Path | `/health` |
+   | Compute Plan | `Free` (0.1 CPU / 512 MB) para pruebas; plan pago para producción |
+
+3. En *Environment*, agregar:
+
+   | Variable | Valor |
+   |---|---|
+   | `DB_URL` | `jdbc:` + Internal Database URL de Render (con `?sslmode=require`) |
+   | `DB_USERNAME` | Usuario de PostgreSQL |
+   | `DB_PASSWORD` | Contraseña de PostgreSQL (obligatoria) |
+   | `JWT_SECRET` | Secreto aleatorio de mínimo 32 caracteres (ej. `openssl rand -hex 32`) |
+   | `FRONTEND_ORIGIN` | URL pública del frontend, ej. `https://startup-crm-frontend.onrender.com` |
+   | `JWT_ACCESS_TTL_MINUTES` | Opcional, `60` por defecto |
+   | `JWT_REFRESH_TTL_DAYS` | Opcional, `30` por defecto |
+   | `SPRING_PROFILES_ACTIVE` | `prod` (configurar después del arranque inicial, ver paso 4) |
+
+Render asigna automáticamente la variable `PORT`; el `ENTRYPOINT` del Dockerfile inicia la aplicación en `${PORT:-8080}` y Render provee HTTPS público en `https://<servicio>.onrender.com`. No subir `.env` al repositorio: los valores se cargan como secretos en el Dashboard y se inyectan en runtime, no en la imagen.
+
+### 3. Verificación
+
+- `GET https://<servicio>.onrender.com/health` → `{"status":"ok","service":"startup-crm-backend"}`.
+- `GET https://<servicio>.onrender.com/v3/api-docs` y `/swagger-ui.html`.
+- `POST https://<servicio>.onrender.com/api/v1/auth/login` con el usuario administrador.
+- En *Logs*, confirmar que `flyway` aplicó `V1__init_schema.sql` sin errores.
+
+### 4. Usuario administrador y perfil `prod`
+
+`LocalDataSeeder` corre solo con perfil distinto de `prod` **y solo si la tabla `company` está vacía**. Para no exponer credenciales de demo:
+
+1. Primer despliegue sin `SPRING_PROFILES_ACTIVE`: se crea `Empresa Demo`, `admin@startupcrm.dev` / `Admin123!` y `agent@startupcrm.dev` / `Agent123!`.
+2. Ingresar como admin y crear los usuarios reales con `POST /api/v1/users`, o reemplazar el hash BCrypt del admin directamente en PostgreSQL; desactivar los usuarios de demo.
+3. Agregar `SPRING_PROFILES_ACTIVE=prod` y redesplegar para deshabilitar el seeder de forma definitiva.
+
+Si el primer arranque se hace directamente con `SPRING_PROFILES_ACTIVE=prod` sobre una base vacía, no habrá ningún usuario: hay que aprovisionar la empresa y el primer `ADMIN` manualmente (por SQL con hash BCrypt o una nueva migración).
+
+### 5. Consideraciones
+
+- `docker-compose.yml` en la raíz levanta únicamente PostgreSQL para desarrollo local: **no** es el servicio que se despliega en Render.
+- El plan `Free` de Render suspende el Web Service tras 15 minutos sin tráfico (la primera petición siguiente tarda ~1 minuto en responder) y la base PostgreSQL gratuita expira a los 30 días. Para un entorno estable, usar plan pago o una base externa.
+- Los cambios de esquema se agregan como nuevas migraciones `V2__...` en `src/main/resources/db/migration`; Flyway las ejecuta al reiniciar el servicio. No editar migraciones ya aplicadas.
 
 ## Estructura
 
@@ -67,7 +244,17 @@ backend/
 ├── src/
 │   ├── main/
 │   │   ├── java/com/startupcrm/backend/
+│   │   │   ├── auth/         # JWT, seguridad y endpoints de auth
+│   │   │   ├── common/       # BaseEntity, health, TraceId, errores
+│   │   │   ├── company/      # Company
+│   │   │   ├── config/       # Beans, OpenAPI y seed local
+│   │   │   ├── contact/      # DTOs de contacto
+│   │   │   ├── funnel/       # FunnelStage
+│   │   │   ├── tag/          # Tag
+│   │   │   └── user/         # User, UserRole, UserRepository
 │   │   └── resources/
+│   │       ├── application.properties
+│   │       └── db/migration/
 │   └── test/
 ├── .mvn/
 ├── mvnw
@@ -77,4 +264,4 @@ backend/
 
 ## Estado del desarrollo
 
-Proyecto en etapa inicial de desarrollo. Los módulos, endpoints y funcionalidades se incorporarán progresivamente según las definiciones del equipo.
+Fundación del MVP, autenticación JWT y usuarios (BE-05 a BE-08): esquema multi-tenant, entidades base, seed local, health, Swagger, seguridad con roles `ADMIN`/`AGENT`, login, `/auth/me`, refresh, logout y gestión de usuarios por empresa. Siguen funnel, tags, contactos, inbox, tareas y dashboard según el plan adaptado.

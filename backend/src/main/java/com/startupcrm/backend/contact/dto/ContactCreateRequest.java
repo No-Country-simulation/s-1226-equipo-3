@@ -11,13 +11,14 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 public record ContactCreateRequest(
-		@NotBlank @Size(max = 150) String fullName,
+		@NotBlank @Size(max = 80) String firstName,
+		@Size(max = 80) String lastName,
 		@Email @Size(max = 150) String email,
 		@Size(max = 30) String phone,
 		@Size(max = 150) String company,
 		String notes,
 		@NotNull ContactType type,
-		@NotNull @Positive Long funnelStageId,
+		@NotNull @Positive Long stageId,
 		@Positive Long assignedToUserId,
-		@Size(max = 50) List<@NotBlank @Size(max = 80) String> tags) {
+		@Size(max = 50) List<@NotNull @Positive Long> tagIds) {
 }

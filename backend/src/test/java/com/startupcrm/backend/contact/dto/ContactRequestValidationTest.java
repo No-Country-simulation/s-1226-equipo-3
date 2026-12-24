@@ -35,7 +35,8 @@ class ContactRequestValidationTest {
 	@Test
 	void acceptsValidContactCreationRequest() {
 		ContactCreateRequest request = new ContactCreateRequest(
-				"Maria Lopez",
+				"Maria",
+				"Lopez",
 				"maria@example.com",
 				"+5491112345678",
 				"Acme",
@@ -43,7 +44,7 @@ class ContactRequestValidationTest {
 				ContactType.LEAD,
 				1L,
 				null,
-				List.of("startup"));
+				List.of(1L));
 
 		assertThat(validator.validate(request)).isEmpty();
 	}
@@ -57,6 +58,7 @@ class ContactRequestValidationTest {
 				null,
 				null,
 				null,
+				null,
 				0L,
 				null,
 				null);
@@ -65,13 +67,14 @@ class ContactRequestValidationTest {
 
 		assertThat(violations)
 				.extracting(violation -> violation.getPropertyPath().toString())
-				.contains("fullName", "type", "funnelStageId");
+				.contains("firstName", "type", "stageId");
 	}
 
 	@Test
 	void rejectsMalformedEmailAndInvalidAssignee() {
 		ContactCreateRequest request = new ContactCreateRequest(
-				"Maria Lopez",
+				"Maria",
+				"Lopez",
 				"not-an-email",
 				null,
 				null,
@@ -89,9 +92,10 @@ class ContactRequestValidationTest {
 	}
 
 	@Test
-	void appliesTheSameRequiredFieldsToUpdates() {
+	void acceptsPartialUpdateWithNullFields() {
 		ContactUpdateRequest request = new ContactUpdateRequest(
-				" ",
+				null,
+				null,
 				null,
 				null,
 				null,
@@ -101,8 +105,25 @@ class ContactRequestValidationTest {
 				null,
 				null);
 
+		assertThat(validator.validate(request)).isEmpty();
+	}
+
+	@Test
+	void rejectsInvalidValuesOnUpdate() {
+		ContactUpdateRequest request = new ContactUpdateRequest(
+				null,
+				null,
+				"not-an-email",
+				null,
+				null,
+				null,
+				null,
+				-1L,
+				-2L,
+				List.of(-3L));
+
 		assertThat(validator.validate(request))
 				.extracting(violation -> violation.getPropertyPath().toString())
-				.contains("fullName", "type", "funnelStageId");
+				.contains("email", "stageId", "assignedToUserId");
 	}
 }

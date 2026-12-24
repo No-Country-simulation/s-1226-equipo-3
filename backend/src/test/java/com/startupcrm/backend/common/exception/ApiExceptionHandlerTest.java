@@ -1,5 +1,6 @@
 package com.startupcrm.backend.common.exception;
 
+import static org.hamcrest.Matchers.hasItems;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -51,18 +52,18 @@ class ApiExceptionHandlerTest {
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
 								{
-								  "fullName": "",
+								  "firstName": "",
 								  "email": "invalid",
 								  "type": "LEAD",
-								  "funnelStageId": 0
+								  "stageId": 0
 								}
 								"""))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.status").value(400))
-				.andExpect(jsonPath("$.path").value("/test/contacts"))
-				.andExpect(jsonPath("$.validationErrors.fullName").exists())
-				.andExpect(jsonPath("$.validationErrors.email").exists())
-				.andExpect(jsonPath("$.validationErrors.funnelStageId").exists());
+				.andExpect(jsonPath("$.instance").value("/test/contacts"))
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+				.andExpect(jsonPath("$.traceId").isNotEmpty())
+				.andExpect(jsonPath("$.errors[*].field", hasItems("firstName", "email", "stageId")));
 	}
 
 	@Test
@@ -72,8 +73,8 @@ class ApiExceptionHandlerTest {
 						.content("{"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.status").value(400))
-				.andExpect(jsonPath("$.path").value("/test/contacts"))
-				.andExpect(jsonPath("$.message").isNotEmpty());
+				.andExpect(jsonPath("$.instance").value("/test/contacts"))
+				.andExpect(jsonPath("$.code").value("INVALID_REQUEST_BODY"));
 	}
 
 	@Test
@@ -81,8 +82,9 @@ class ApiExceptionHandlerTest {
 		mockMvc.perform(get("/test/contacts/42"))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.status").value(404))
-				.andExpect(jsonPath("$.path").value("/test/contacts/42"))
-				.andExpect(jsonPath("$.message").value("Contact not found"));
+				.andExpect(jsonPath("$.instance").value("/test/contacts/42"))
+				.andExpect(jsonPath("$.code").value("NOT_FOUND"))
+				.andExpect(jsonPath("$.detail").value("Contact not found"));
 	}
 
 	@RestController
