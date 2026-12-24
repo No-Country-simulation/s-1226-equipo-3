@@ -10,7 +10,7 @@ Backend de Startup CRM, una aplicación web para centralizar contactos, clientes
 - PostgreSQL
 - Flyway
 - Maven
-- Docker (PostgreSQL local)
+- Docker (PostgreSQL local e imagen del backend para Render)
 
 ## Requisitos
 
@@ -173,6 +173,69 @@ mvnw.cmd test
 ```
 
 Las pruebas integran el contexto de Spring, aplican Flyway y validan el mapeo de entidades contra PostgreSQL. Usar una base de datos de test separada si se quiere evitar el seed en la base de desarrollo.
+
+## Despliegue en Render con Docker
+
+El backend incluye [`backend/Dockerfile`](Dockerfile) (build multi-stage con Java 21 y Maven Wrapper) para desplegarlo como **Web Service con Docker** en [Render](https://render.com/). Flyway aplica las migraciones al arrancar, sin comandos manuales.
+
+### 1. Base de datos
+
+- En el Dashboard de Render: *New* → *Postgres* (o usar una instancia externa como Supabase/Neon accesible por TCP).
+- Copiar la **Internal Database URL** (misma región que el Web Service; para una BD externa usar la URL pública con SSL), el usuario y la contraseña.
+- La aplicación espera la URL con prefijo `jdbc:`, por ejemplo `jdbc:postgresql://usuario:clave@host:5432/bd?sslmode=require`.
+
+### 2. Web Service (Docker)
+
+1. *New* → *Web Service* → conectar el repositorio `No-Country-simulation/s-1226-equipo-3`.
+2. Configurar:
+
+   | Campo | Valor |
+   |---|---|
+   | Name | `startup-crm-backend` |
+   | Language | `Docker` |
+   | Branch | `feature/backend-auth` (o `develop`/`main` una vez mergeado) |
+   | Dockerfile Path | `backend/Dockerfile` |
+   | Root Directory | vacío (contexto de build = raíz del repo, respeta `.dockerignore`) |
+   | Health Check Path | `/health` |
+   | Compute Plan | `Free` (0.1 CPU / 512 MB) para pruebas; plan pago para producción |
+
+3. En *Environment*, agregar:
+
+   | Variable | Valor |
+   |---|---|
+   | `DB_URL` | `jdbc:` + Internal Database URL de Render (con `?sslmode=require`) |
+   | `DB_USERNAME` | Usuario de PostgreSQL |
+   | `DB_PASSWORD` | Contraseña de PostgreSQL (obligatoria) |
+   | `JWT_SECRET` | Secreto aleatorio de mínimo 32 caracteres (ej. `openssl rand -hex 32`) |
+   | `FRONTEND_ORIGIN` | URL pública del frontend, ej. `https://startup-crm-frontend.onrender.com` |
+   | `JWT_ACCESS_TTL_MINUTES` | Opcional, `60` por defecto |
+   | `JWT_REFRESH_TTL_DAYS` | Opcional, `30` por defecto |
+   | `SPRING_PROFILES_ACTIVE` | `prod` (configurar después del arranque inicial, ver paso 4) |
+
+Render asigna automáticamente la variable `PORT`; el `ENTRYPOINT` del Dockerfile inicia la aplicación en `${PORT:-8080}` y Render provee HTTPS público en `https://<servicio>.onrender.com`. No subir `.env` al repositorio: los valores se cargan como secretos en el Dashboard y se inyectan en runtime, no en la imagen.
+
+### 3. Verificación
+
+- `GET https://<servicio>.onrender.com/health` → `{"status":"ok","service":"startup-crm-backend"}`.
+- `GET https://<servicio>.onrender.com/v3/api-docs` y `/swagger-ui.html`.
+- `POST https://<servicio>.onrender.com/api/v1/auth/login` con el usuario administrador.
+- En *Logs*, confirmar que `flyway` aplicó `V1__init_schema.sql` sin errores.
+
+### 4. Usuario administrador y perfil `prod`
+
+`LocalDataSeeder` corre solo con perfil distinto de `prod` **y solo si la tabla `company` está vacía**. Para no exponer credenciales de demo:
+
+1. Primer despliegue sin `SPRING_PROFILES_ACTIVE`: se crea `Empresa Demo`, `admin@startupcrm.dev` / `Admin123!` y `agent@startupcrm.dev` / `Agent123!`.
+2. Ingresar como admin y crear los usuarios reales con `POST /api/v1/users`, o reemplazar el hash BCrypt del admin directamente en PostgreSQL; desactivar los usuarios de demo.
+3. Agregar `SPRING_PROFILES_ACTIVE=prod` y redesplegar para deshabilitar el seeder de forma definitiva.
+
+Si el primer arranque se hace directamente con `SPRING_PROFILES_ACTIVE=prod` sobre una base vacía, no habrá ningún usuario: hay que aprovisionar la empresa y el primer `ADMIN` manualmente (por SQL con hash BCrypt o una nueva migración).
+
+### 5. Consideraciones
+
+- `docker-compose.yml` en la raíz levanta únicamente PostgreSQL para desarrollo local: **no** es el servicio que se despliega en Render.
+- El plan `Free` de Render suspende el Web Service tras 15 minutos sin tráfico (la primera petición siguiente tarda ~1 minuto en responder) y la base PostgreSQL gratuita expira a los 30 días. Para un entorno estable, usar plan pago o una base externa.
+- Los cambios de esquema se agregan como nuevas migraciones `V2__...` en `src/main/resources/db/migration`; Flyway las ejecuta al reiniciar el servicio. No editar migraciones ya aplicadas.
 
 ## Estructura
 
