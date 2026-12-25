@@ -142,6 +142,75 @@ Solo `ADMIN`:
 
 Reglas: `company_id` sale del token, `404` para usuarios de otra empresa, `409` para email duplicado o para dejar la empresa sin administrador activo.
 
+## Etapas del funnel
+
+| Método | Ruta | Acceso |
+|---|---|---|
+| `GET` | `/api/v1/funnel-stages` | `ADMIN` y `AGENT` |
+| `POST` | `/api/v1/funnel-stages` | `ADMIN` |
+| `PATCH` | `/api/v1/funnel-stages/{id}` | `ADMIN` |
+| `DELETE` | `/api/v1/funnel-stages/{id}` | `ADMIN` |
+
+`POST`:
+
+```json
+{"name":"Calificado","position":6,"isWon":false,"isLost":false}
+```
+
+`isWon` e `isLost` son opcionales (default `false`) y no pueden ser ambos `true`. `FunnelStageResponse`: `{id,name,position,isWon,isLost,isActive,createdAt,updatedAt}`.
+
+Reglas: `GET` devuelve las etapas de la empresa ordenadas por `position`. `name` y `position` son únicos por empresa (`409`). Si una etapa tiene contactos, desactivarla (`isActive: false`) o eliminarla exige `?moveContactsToStageId=<id>` apuntando a otra etapa activa de la misma empresa; si no se indica, responde `409`. Los contactos se reasignan en la misma transacción.
+
+## Etiquetas
+
+| Método | Ruta | Acceso |
+|---|---|---|
+| `GET` | `/api/v1/tags?q=&page=0&size=20` | `ADMIN` y `AGENT` |
+| `POST` | `/api/v1/tags` | `ADMIN` |
+| `PATCH` | `/api/v1/tags/{id}` | `ADMIN` |
+| `DELETE` | `/api/v1/tags/{id}` | `ADMIN` |
+
+`POST`:
+
+```json
+{"name":"Urgente","color":"#00FFAA"}
+```
+
+`color` es opcional (default `#2563EB`) y debe ser hexadecimal `#RRGGBB`. `TagResponse`: `{id,name,color,createdAt,updatedAt}`. El listado usa `PageResponse` ordenado por `name`, filtra por `q` (parcial, sin distinguir mayúsculas) y `name` es único por empresa (`409`). `DELETE` elimina también las asociaciones `contact_tags`.
+
+## Contactos
+
+| Método | Ruta | Acceso |
+|---|---|---|
+| `GET` | `/api/v1/contacts?q=&type=&stageId=&tagId=&assignedTo=&page=0&size=20&sort=createdAt,desc` | `ADMIN` y `AGENT` |
+| `POST` | `/api/v1/contacts` | `ADMIN` y `AGENT` |
+| `GET` | `/api/v1/contacts/{id}` | `ADMIN` y `AGENT` |
+| `PATCH` | `/api/v1/contacts/{id}` | `ADMIN` y `AGENT` |
+| `DELETE` | `/api/v1/contacts/{id}` | `ADMIN` |
+
+`POST`:
+
+```json
+{
+  "firstName":"Ana",
+  "lastName":"Pérez",
+  "email":"ana@example.com",
+  "phone":"+51987654321",
+  "company":"Acme",
+  "notes":"Interesada",
+  "type":"LEAD",
+  "stageId":1,
+  "assignedToUserId":2,
+  "tagIds":[1,2]
+}
+```
+
+`type`: `LEAD` o `CUSTOMER` (default `LEAD`). `stageId` es obligatorio y debe ser una etapa activa de la empresa. `tagIds` es una lista de IDs de etiquetas de la empresa (se ignoran duplicados). `ContactResponse`: `{id,firstName,lastName,fullName,email,phone,company,notes,type,stageId,commercialStatus,assignedToUserId,tags,createdAt,updatedAt}`, donde `fullName` se calcula y `commercialStatus` es el nombre de la etapa; `tags` es una lista de `{id,name}`.
+
+`PATCH` actualiza solo los campos presentes; `tagIds` reemplaza todas las etiquetas del contacto. `DELETE` es borrado lógico (`deleted_at`), por lo que el email y el teléfono quedan libres para reutilizarse en la empresa.
+
+Filtros combinables en `GET`: `q` (coincidencia parcial sobre nombre, apellido, email, teléfono o empresa), `type`, `stageId`, `tagId`, `assignedTo`. `sort` acepta `id`, `createdAt`, `updatedAt`, `firstName`, `lastName`, `email`, `lastInteractionAt` con `,asc` o `,desc` (default `createdAt,desc`). Reglas: `company_id` siempre sale del token y los recursos de otra empresa devuelven `404`; email duplicado, teléfono duplicado o etapa inactiva devuelven `409`; campos inválidos devuelven `400` con `ProblemResponse` RFC 7807.
+
 ## Datos de desarrollo
 
 Con cualquier perfil distinto de `prod`, al arrancar se crea (si la base está vacía):
@@ -193,7 +262,7 @@ El backend incluye [`backend/Dockerfile`](Dockerfile) (build multi-stage con Jav
    |---|---|
    | Name | `startup-crm-backend` |
    | Language | `Docker` |
-   | Branch | `feature/backend-auth` (o `develop`/`main` una vez mergeado) |
+   | Branch | `develop` (o `main` una vez mergeado) |
    | Dockerfile Path | `backend/Dockerfile` |
    | Root Directory | vacío (contexto de build = raíz del repo, respeta `.dockerignore`) |
    | Health Check Path | `/health` |
@@ -253,9 +322,9 @@ backend/
 │   │   │   ├── common/       # BaseEntity, health, TraceId, errores
 │   │   │   ├── company/      # Company
 │   │   │   ├── config/       # Beans, OpenAPI y seed local
-│   │   │   ├── contact/      # DTOs de contacto
-│   │   │   ├── funnel/       # FunnelStage
-│   │   │   ├── tag/          # Tag
+│   │   │   ├── contact/      # Contact, ContactTag, repositorios, servicio, controlador y DTOs
+│   │   │   ├── funnel/       # FunnelStage, repositorio, servicio, controlador y DTOs
+│   │   │   ├── tag/          # Tag, repositorio, servicio, controlador y DTOs
 │   │   │   └── user/         # User, UserRole, UserRepository
 │   │   └── resources/
 │   │       ├── application.properties
@@ -269,4 +338,4 @@ backend/
 
 ## Estado del desarrollo
 
-Fundación del MVP, autenticación JWT y usuarios (BE-05 a BE-08): esquema multi-tenant, entidades base, seed local, health, Swagger, seguridad con roles `ADMIN`/`AGENT`, login, `/auth/me`, refresh, logout y gestión de usuarios por empresa. Se incorporó el contrato de canales con mocks locales de Email/WhatsApp y ejemplos OpenAPI alineados con los DTOs del plan adaptado. Siguen funnel, tags, contactos, inbox, tareas y dashboard según el plan adaptado.
+Fundación del MVP, autenticación JWT y usuarios (BE-05 a BE-08), CRUD de etapas del funnel (BE-09), etiquetas (BE-10) y contactos con filtros (BE-11): esquema multi-tenant, entidades base, seed local, health, Swagger, seguridad con roles `ADMIN`/`AGENT`, login, `/auth/me`, refresh, logout y gestión por empresa. Se incorporó el contrato de canales con mocks locales de Email/WhatsApp y ejemplos OpenAPI alineados con los DTOs del plan adaptado. Siguen inbox, tareas y dashboard según el plan adaptado.
