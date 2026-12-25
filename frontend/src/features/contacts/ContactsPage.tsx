@@ -81,6 +81,11 @@ export function ContactsPage({ type }: { type: ContactType }) {
   const deleteEditingContact = async () => {
     if (!editing) return;
     await deleteContact(editing.id);
+    setPage(0);
+    const response = await listContacts({ q: query || undefined, type: type === 'lead' ? 'LEAD' : 'CUSTOMER', stageId, tagId, assignedTo, page: 0, size: 20, sort: 'createdAt,desc' });
+    setApiContacts(response.content);
+    setTotalPages(response.totalPages);
+    setTotalElements(response.totalElements);
   };
 
   const saveContact = async (request: ContactCreateRequest | ContactUpdateRequest) => {
