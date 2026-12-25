@@ -195,6 +195,33 @@ public class ContactService {
 		contacts.save(contact);
 	}
 
+	@Transactional
+	public ContactResponse addTags(Long companyId, Long contactId, List<Long> tagIds) {
+		Contact contact = find(companyId, contactId);
+		List<Tag> selectedTags = resolveTags(companyId, tagIds);
+
+		for (Tag tag : selectedTags) {
+			ContactTagId id = new ContactTagId(contactId, tag.getId());
+			if (!contactTags.existsById(id)) {
+				contactTags.save(new ContactTag(contact, tag));
+			}
+		}
+
+		List<ContactTag> associations = contactTags.findByContactIdIn(List.of(contactId));
+		List<TagSummary> responseTags = associations.stream()
+				.map(association -> TagSummary.from(association.getTag()))
+				.toList();
+		return ContactResponse.from(contact, responseTags);
+	}
+
+	@Transactional
+	public void removeTag(Long companyId, Long contactId, Long tagId) {
+		find(companyId, contactId);
+		tags.findByIdAndCompanyId(tagId, companyId)
+				.orElseThrow(() -> new ResourceNotFoundException("Tag not found"));
+		contactTags.deleteByContactIdAndTagId(contactId, tagId);
+	}
+
 	private Contact find(Long companyId, Long contactId) {
 		return contacts.findByIdAndCompanyIdAndDeletedAtIsNull(contactId, companyId)
 				.orElseThrow(() -> new ResourceNotFoundException("Contact not found"));

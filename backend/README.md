@@ -187,6 +187,8 @@ Reglas: `GET` devuelve las etapas de la empresa ordenadas por `position`. `name`
 | `GET` | `/api/v1/contacts/{id}` | `ADMIN` y `AGENT` |
 | `PATCH` | `/api/v1/contacts/{id}` | `ADMIN` y `AGENT` |
 | `DELETE` | `/api/v1/contacts/{id}` | `ADMIN` |
+| `POST` | `/api/v1/contacts/{id}/tags` | `ADMIN` y `AGENT` |
+| `DELETE` | `/api/v1/contacts/{id}/tags/{tagId}` | `ADMIN` y `AGENT` |
 
 `POST`:
 
@@ -208,6 +210,8 @@ Reglas: `GET` devuelve las etapas de la empresa ordenadas por `position`. `name`
 `type`: `LEAD` o `CUSTOMER` (default `LEAD`). `stageId` es obligatorio y debe ser una etapa activa de la empresa. `tagIds` es una lista de IDs de etiquetas de la empresa (se ignoran duplicados). `ContactResponse`: `{id,firstName,lastName,fullName,email,phone,company,notes,type,stageId,commercialStatus,assignedToUserId,tags,createdAt,updatedAt}`, donde `fullName` se calcula y `commercialStatus` es el nombre de la etapa; `tags` es una lista de `{id,name}`.
 
 `PATCH` actualiza solo los campos presentes; `tagIds` reemplaza todas las etiquetas del contacto. `DELETE` es borrado lógico (`deleted_at`), por lo que el email y el teléfono quedan libres para reutilizarse en la empresa.
+
+BE-12 permite añadir etiquetas sin duplicarlas: `POST /api/v1/contacts/{id}/tags` con `{"tagIds":[1,2]}` devuelve el contacto actualizado. `DELETE /api/v1/contacts/{id}/tags/{tagId}` quita una asociación y devuelve `204`. Contacto, etiquetas y usuario asignado siempre se validan dentro de la empresa del contexto JWT.
 
 Filtros combinables en `GET`: `q` (coincidencia parcial sobre nombre, apellido, email, teléfono o empresa), `type`, `stageId`, `tagId`, `assignedTo`. `sort` acepta `id`, `createdAt`, `updatedAt`, `firstName`, `lastName`, `email`, `lastInteractionAt` con `,asc` o `,desc` (default `createdAt,desc`). Reglas: `company_id` siempre sale del token y los recursos de otra empresa devuelven `404`; email duplicado, teléfono duplicado o etapa inactiva devuelven `409`; campos inválidos devuelven `400` con `ProblemResponse` RFC 7807.
 

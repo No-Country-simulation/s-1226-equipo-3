@@ -12,5 +12,7 @@ public interface ContactTagRepository extends JpaRepository<ContactTag, ContactT
 
 	void deleteByContactId(Long contactId);
 
+	void deleteByContactIdAndTagId(Long contactId, Long tagId);
+
 	void deleteByTagId(Long tagId);
 }
