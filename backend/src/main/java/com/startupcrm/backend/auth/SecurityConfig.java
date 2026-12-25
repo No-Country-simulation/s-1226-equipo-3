@@ -3,6 +3,8 @@ package com.startupcrm.backend.auth;
 import java.util.Arrays;
 import java.util.List;
 
+import jakarta.servlet.DispatcherType;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -45,10 +47,13 @@ public class SecurityConfig {
 				.cors(Customizer.withDefaults())
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(auth -> auth
+						.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 						.requestMatchers("/api/v1/auth/login", "/api/v1/auth/refresh").permitAll()
 						.requestMatchers(
 								"/health",
 								"/api/v1/health",
+								"/favicon.ico",
+								"/error",
 								"/v3/api-docs",
 								"/v3/api-docs/**",
 								"/swagger-ui.html",

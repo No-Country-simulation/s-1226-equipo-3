@@ -21,6 +21,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
@@ -83,6 +84,13 @@ public class ApiExceptionHandler {
 			ResourceNotFoundException exception,
 			HttpServletRequest request) {
 		return problem(HttpStatus.NOT_FOUND, "NOT_FOUND", exception.getMessage(), request, List.of());
+	}
+
+	@ExceptionHandler(NoResourceFoundException.class)
+	public ResponseEntity<ProblemResponse> handleNoResourceFound(
+			NoResourceFoundException exception,
+			HttpServletRequest request) {
+		return problem(HttpStatus.NOT_FOUND, "NOT_FOUND", "Resource not found", request, List.of());
 	}
 
 	@ExceptionHandler(BadCredentialsException.class)
