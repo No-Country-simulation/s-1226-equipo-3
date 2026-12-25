@@ -55,10 +55,14 @@ public class OpenApiConfiguration {
 								Map.entry("company", "Acme"),
 								Map.entry("notes", "Interesada en el producto"),
 								Map.entry("type", "LEAD"),
+								Map.entry("firstName", "Maria"),
+								Map.entry("lastName", "Lopez"),
 								Map.entry("stageId", 1),
 								Map.entry("commercialStatus", "Nuevo"),
 								Map.entry("assignedToUserId", 2),
-								Map.entry("tags", List.of("Prioridad")))))
+								Map.entry("tags", List.of(Map.of("id", 1, "name", "Prioridad"))),
+								Map.entry("createdAt", "2026-12-25T16:00:00Z"),
+								Map.entry("updatedAt", "2026-12-25T16:00:00Z"))))
 				.addExamples("ValidationErrorExample", new Example()
 						.summary("Error de validación HTTP 400 (RFC 7807)")
 						.value(Map.ofEntries(
@@ -88,8 +92,7 @@ public class OpenApiConfiguration {
 						.title("Startup CRM API")
 						.version("v1")
 						.description("API del MVP de Startup CRM (multi-tenant mínimo). "
-								+ "Esta versión documenta los contratos disponibles; "
-								+ "las rutas de contactos aún no están implementadas, no se publican endpoints ficticios."));
+								+ "Incluye autenticación, usuarios, etapas del funnel, etiquetas y contactos."));
 		contractSchemas().forEach(components::addSchemas);
 		return openApi;
 	}

@@ -1,5 +1,6 @@
 package com.startupcrm.backend.common.exception;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
@@ -15,8 +16,10 @@ import org.springframework.security.authentication.AccountStatusException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
+import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -35,10 +38,21 @@ public class ApiExceptionHandler {
 				.getFieldErrors()
 				.stream()
 				.map(this::fieldError)
-				.sorted(Comparator.comparing(FieldErrorDetail::field))
 				.toList();
+		errors = new ArrayList<>(errors);
+		for (ObjectError globalError : exception.getBindingResult().getGlobalErrors()) {
+			errors.add(new FieldErrorDetail(
+					globalError.getObjectName(),
+					globalError.getDefaultMessage() == null ? "Invalid value" : globalError.getDefaultMessage()));
+		}
+		errors.sort(Comparator.comparing(FieldErrorDetail::field));
 
 		return problem(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Request validation failed", request, errors);
+	}
+
+	@ExceptionHandler({ MethodArgumentTypeMismatchException.class, InvalidRequestException.class })
+	public ResponseEntity<ProblemResponse> handleInvalidArgument(Exception exception, HttpServletRequest request) {
+		return problem(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Request validation failed", request, List.of());
 	}
 
 	@ExceptionHandler(ConstraintViolationException.class)
@@ -60,6 +74,7 @@ public class ApiExceptionHandler {
 	public ResponseEntity<ProblemResponse> handleUnreadableRequest(
 			HttpMessageNotReadableException exception,
 			HttpServletRequest request) {
+		log.debug("Unreadable request body", exception);
 		return problem(HttpStatus.BAD_REQUEST, "INVALID_REQUEST_BODY", "Request body is invalid", request, List.of());
 	}
 
