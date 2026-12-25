@@ -1,5 +1,7 @@
 export type UserRole = 'admin' | 'agent';
 export type ContactType = 'lead' | 'client';
+export type BackendContactType = 'LEAD' | 'CUSTOMER';
+export type BackendUserRole = 'ADMIN' | 'AGENT';
 export type MessageChannel = 'whatsapp' | 'email';
 export type MessageDirection = 'inbound' | 'outbound';
 
@@ -17,6 +19,31 @@ export interface Organization {
   name: string;
   slug: string;
   settings: OrganizationSettings;
+}
+
+export interface Company {
+  id: number;
+  name: string;
+  slug: string;
+  timezone: string;
+}
+
+export interface BackendContact {
+  id: number;
+  firstName: string;
+  lastName: string | null;
+  fullName: string;
+  email: string | null;
+  phone: string | null;
+  company: string | null;
+  notes: string | null;
+  type: BackendContactType;
+  stageId: number;
+  commercialStatus: string;
+  assignedToUserId: number | null;
+  tags: Array<{ id: number; name: string }>;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface InternalUser {
