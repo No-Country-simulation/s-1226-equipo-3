@@ -18,6 +18,7 @@ import com.startupcrm.backend.auth.UserPrincipal;
 import com.startupcrm.backend.common.PageResponse;
 import com.startupcrm.backend.contact.dto.ContactCreateRequest;
 import com.startupcrm.backend.contact.dto.ContactResponse;
+import com.startupcrm.backend.contact.dto.ContactTagsRequest;
 import com.startupcrm.backend.contact.dto.ContactUpdateRequest;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -93,5 +94,24 @@ public class ContactController {
 	@Operation(summary = "Borrado lógico de un contacto (ADMIN)")
 	public void delete(@AuthenticationPrincipal UserPrincipal principal, @PathVariable Long id) {
 		service.delete(principal.companyId(), id);
+	}
+
+	@PostMapping("/{id}/tags")
+	@Operation(summary = "Añade etiquetas a un contacto (idempotente)")
+	public ContactResponse addTags(
+			@AuthenticationPrincipal UserPrincipal principal,
+			@PathVariable Long id,
+			@Valid @RequestBody ContactTagsRequest request) {
+		return service.addTags(principal.companyId(), id, request.tagIds());
+	}
+
+	@DeleteMapping("/{id}/tags/{tagId}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Operation(summary = "Quita una etiqueta de un contacto")
+	public void removeTag(
+			@AuthenticationPrincipal UserPrincipal principal,
+			@PathVariable Long id,
+			@PathVariable Long tagId) {
+		service.removeTag(principal.companyId(), id, tagId);
 	}
 }

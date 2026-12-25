@@ -194,6 +194,70 @@ class ContactControllerIntegrationTest extends ApiIntegrationTestBase {
 	}
 
 	@Test
+	void addAndRemoveTagsIsTenantScopedAndIdempotent() throws Exception {
+		String admin = bearer(demoAdminToken());
+		String created = createContact("Ana", "Tags", "ana.tags@example.com", "+51987000033", "LEAD", 1, null, "[]");
+		Long id = ((Number) JsonPath.read(created, "$.id")).longValue();
+
+		mockMvc.perform(post("/api/v1/contacts/" + id + "/tags")
+						.header(HttpHeaders.AUTHORIZATION, admin)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"tagIds\":[1,1,2]}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.tags.length()").value(2));
+
+		mockMvc.perform(post("/api/v1/contacts/" + id + "/tags")
+						.header(HttpHeaders.AUTHORIZATION, admin)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"tagIds\":[1]}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.tags.length()").value(2));
+
+		Tenant other = seedTenant("empresa-otra-contact-tags", "admin@otra-contact-tags.dev");
+		mockMvc.perform(post("/api/v1/contacts/" + id + "/tags")
+						.header(HttpHeaders.AUTHORIZATION, admin)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"tagIds\":[%d]}".formatted(other.tagId())))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("NOT_FOUND"));
+
+		mockMvc.perform(delete("/api/v1/contacts/" + id + "/tags/1")
+						.header(HttpHeaders.AUTHORIZATION, admin))
+				.andExpect(status().isNoContent());
+
+		mockMvc.perform(get("/api/v1/contacts/" + id)
+						.header(HttpHeaders.AUTHORIZATION, admin))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.tags.length()").value(1))
+				.andExpect(jsonPath("$.tags[0].id").value(2));
+
+		mockMvc.perform(delete("/api/v1/contacts/" + id + "/tags/" + other.tagId())
+						.header(HttpHeaders.AUTHORIZATION, admin))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void addTagsRejectsEmptyListAndInvalidTag() throws Exception {
+		String admin = bearer(demoAdminToken());
+		String created = createContact("Ana", "Tags", "ana.tags.validation@example.com", "+51987000034", "LEAD", 1, null, "[]");
+		Long id = ((Number) JsonPath.read(created, "$.id")).longValue();
+
+		mockMvc.perform(post("/api/v1/contacts/" + id + "/tags")
+						.header(HttpHeaders.AUTHORIZATION, admin)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"tagIds\":[]}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+		mockMvc.perform(post("/api/v1/contacts/" + id + "/tags")
+						.header(HttpHeaders.AUTHORIZATION, admin)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"tagIds\":[999999]}"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("NOT_FOUND"));
+	}
+
+	@Test
 	void crossTenantContactIsNotFound() throws Exception {
 		Tenant other = seedTenant("empresa-otra-contact-get", "admin@otra-contact-get.dev");
 		String admin = bearer(demoAdminToken());
