@@ -201,8 +201,11 @@
 
 ## Checkpoint: Contact Integration
 
-- [ ] Login and auth browser smoke pending (HTTP/API and route implementation verified).
-- [ ] Contact list/filter/create/edit/tag flows browser smoke pending.
+- [x] Login and auth browser smoke: login redirected to `/inbox`, no CORS errors after fix.
+- [x] Contact list browser smoke: real `Frontend Smoke` row visible.
+- [x] Contact create browser smoke: `Browser Smoke` created.
+- [x] Contact edit browser smoke: `Browser Smoke` updated to `Browser Updated`.
+- [ ] Contact delete browser refresh verified after hot reload fix pending final browser rerun.
 - [x] Frontend build passes.
 - [x] No Supabase runtime path remains in contact flow.
 
@@ -213,6 +216,14 @@
 - [ ] FE-09 requires BE-20.
 - [ ] FE-11 requires BE-21/BE-22.
 - [ ] FE-13 remains blocked until contact → inbox → task flow endpoints exist.
+
+## Repository Verification
+
+- [x] PR #56 merged as `c742984`.
+- [x] PR #57 CORS fix merged.
+- [x] PR #58 delete-refresh fix opened/merged.
+- [x] Backend CORS preflight test: 8/8 auth integration tests PASS.
+- [x] Frontend production build PASS.
 
 ## Phase 3: Remaining Modules
 
