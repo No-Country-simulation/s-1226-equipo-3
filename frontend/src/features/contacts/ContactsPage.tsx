@@ -7,9 +7,10 @@ import { createContact, deleteContact, getContact, listContacts, updateContact, 
 import { ApiError } from '../../shared/api/client';
 import { listFunnelStages, listTags, listUsers, type FunnelStage, type TagResponse, type UserResponse } from '../../shared/api/config';
 import { ContactFormModal } from './ContactFormModal';
+import { exportContactsCsv, listSavedViews, type SavedView } from '../../shared/api/savedViews';
 
 export function ContactsPage({ type }: { type: ContactType }) {
-  const { currentOrganization, savedViews } = useTenantAuth();
+  const { currentOrganization } = useTenantAuth();
   const [query, setQuery] = useState('');
   const [stageId, setStageId] = useState<number | undefined>();
   const [tagId, setTagId] = useState<number | undefined>();
@@ -26,6 +27,7 @@ export function ContactsPage({ type }: { type: ContactType }) {
   const [users, setUsers] = useState<UserResponse[]>([]);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<ContactResponse | null>(null);
+  const [savedViews, setSavedViews] = useState<SavedView[]>([]);
   useEffect(() => {
     setQuery('');
     setStageId(undefined);
@@ -36,10 +38,11 @@ export function ContactsPage({ type }: { type: ContactType }) {
     setPage(0);
   }, [currentOrganization.id, type]);
   useEffect(() => {
-    Promise.all([listFunnelStages(), listTags(), listUsers()]).then(([stageRows, tagRows, userRows]) => {
+    Promise.all([listFunnelStages(), listTags(), listUsers(), listSavedViews('CONTACTS')]).then(([stageRows, tagRows, userRows, viewRows]) => {
       setStages(stageRows.filter((stage) => stage.isActive));
       setTags(tagRows.content);
       setUsers(userRows.content);
+      setSavedViews(viewRows);
     }).catch(() => undefined);
   }, []);
 
@@ -104,7 +107,7 @@ export function ContactsPage({ type }: { type: ContactType }) {
   };
 
   const title = type === 'lead' ? 'Leads' : 'Clientes';
-  const views = savedViews.filter((view) => view.type === type);
+  const views = savedViews.filter((view) => view.module === 'CONTACTS');
   const filteredContacts = useMemo(
     () => apiContacts.map((contact) => ({
       id: String(contact.id),
@@ -149,10 +152,12 @@ export function ContactsPage({ type }: { type: ContactType }) {
         <label className="flex items-center gap-2 text-xs text-slate-500">
           <span>Vista guardada</span>
           <select aria-label="Vista guardada" value={selectedView} onChange={(event) => {
-            const view = views.find((item) => item.id === event.target.value);
+            const view = views.find((item) => String(item.id) === event.target.value);
             setSelectedView(event.target.value);
-            const selectedStage = stages.find((stage) => stage.name === view?.status);
-            setStageId(selectedStage?.id);
+            const stageValue = view?.filters.stageId;
+            const tagValue = view?.filters.tagId;
+            setStageId(typeof stageValue === 'number' ? stageValue : typeof stageValue === 'string' ? Number(stageValue) : undefined);
+            setTagId(typeof tagValue === 'number' ? tagValue : typeof tagValue === 'string' ? Number(tagValue) : undefined);
           }} className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 font-medium text-slate-700 outline-none">
             <option value="">Todas las vistas</option>
             {views.map((view) => <option key={view.id} value={view.id}>{view.name}</option>)}
@@ -162,7 +167,7 @@ export function ContactsPage({ type }: { type: ContactType }) {
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-100/70">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
           <p className="text-sm font-bold text-slate-800">{title} <span className="ml-1 font-medium text-slate-400">{filteredContacts.length}</span></p>
-          <button className="text-xs font-semibold text-blue-600 hover:text-blue-700">Exportar CSV</button>
+          <a href={exportContactsCsv()} target="_blank" rel="noreferrer" className="text-xs font-semibold text-blue-600 hover:text-blue-700">Exportar CSV</a>
         </div>
         <div className="overflow-x-auto">
           {loading && <p role="status" aria-live="polite" className="px-6 py-4 text-sm text-slate-500">Cargando contactos...</p>}

@@ -50,4 +50,5 @@ public interface ContactRepository extends JpaRepository<Contact, Long> {
 	boolean existsByCompanyIdAndPhoneAndDeletedAtIsNullAndIdNot(Long companyId, String phone, Long id);
 
 	List<Contact> findByStageId(Long stageId);
+	List<Contact> findByCompanyIdAndDeletedAtIsNull(Long companyId);
 }
