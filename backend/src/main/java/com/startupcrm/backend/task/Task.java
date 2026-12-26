@@ -46,6 +46,13 @@ public class Task extends BaseEntity {
 	private OffsetDateTime completedAt;
 	@Column(name = "deleted_at")
 	private OffsetDateTime deletedAt;
+	@Column(name = "suggested_channel", length = 20)
+	private String suggestedChannel;
+	@Column(name = "origin", nullable = false, length = 20)
+	@Enumerated(EnumType.STRING)
+	private TaskOrigin origin = TaskOrigin.MANUAL;
+	@Column(name = "rule_key", length = 60)
+	private String ruleKey;
 
 	public Company getCompany() { return company; } public void setCompany(Company company) { this.company = company; }
 	public Contact getContact() { return contact; } public void setContact(Contact contact) { this.contact = contact; }
@@ -58,4 +65,7 @@ public class Task extends BaseEntity {
 	public OffsetDateTime getReminderAt() { return reminderAt; } public void setReminderAt(OffsetDateTime reminderAt) { this.reminderAt = reminderAt; }
 	public OffsetDateTime getCompletedAt() { return completedAt; } public void setCompletedAt(OffsetDateTime completedAt) { this.completedAt = completedAt; }
 	public OffsetDateTime getDeletedAt() { return deletedAt; } public void setDeletedAt(OffsetDateTime deletedAt) { this.deletedAt = deletedAt; }
+	public String getSuggestedChannel() { return suggestedChannel; } public void setSuggestedChannel(String suggestedChannel) { this.suggestedChannel = suggestedChannel; }
+	public TaskOrigin getOrigin() { return origin; } public void setOrigin(TaskOrigin origin) { this.origin = origin; }
+	public String getRuleKey() { return ruleKey; } public void setRuleKey(String ruleKey) { this.ruleKey = ruleKey; }
 }

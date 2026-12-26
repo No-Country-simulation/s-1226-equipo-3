@@ -2,12 +2,16 @@ package com.startupcrm.backend.dashboard;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.startupcrm.backend.contact.Contact;
 import com.startupcrm.backend.contact.ContactRepository;
 import com.startupcrm.backend.contact.ContactType;
+import com.startupcrm.backend.conversation.Channel;
 import com.startupcrm.backend.conversation.Direction;
 import com.startupcrm.backend.conversation.MessageRepository;
 import com.startupcrm.backend.funnel.FunnelStage;
@@ -29,6 +33,7 @@ public class DashboardService {
 		this.messages = messages;
 	}
 
+	@Transactional(readOnly = true)
 	public DashboardSummary summary(Long companyId) {
 		List<Contact> active = contacts.findByCompanyIdAndDeletedAtIsNull(companyId);
 		long leads = active.stream().filter(contact -> contact.getType() == ContactType.LEAD).count();
@@ -41,9 +46,59 @@ public class DashboardService {
 		long outbound = messages.countByCompanyIdAndDirection(companyId, Direction.OUTBOUND);
 		long inbound = messages.countByCompanyIdAndDirection(companyId, Direction.INBOUND);
 		double responseRate = inbound == 0 ? 0.0 : Math.min(1.0, (double) outbound / inbound);
-		return new DashboardSummary(active.size(), leads, customers, outbound, responseRate, overdue);
+
+		long whatsappSent = messages.countByCompanyIdAndDirectionAndChannel(companyId, Direction.OUTBOUND, Channel.WHATSAPP);
+		long whatsappReceived = messages.countByCompanyIdAndDirectionAndChannel(companyId, Direction.INBOUND, Channel.WHATSAPP);
+		long emailSent = messages.countByCompanyIdAndDirectionAndChannel(companyId, Direction.OUTBOUND, Channel.EMAIL);
+		long emailReceived = messages.countByCompanyIdAndDirectionAndChannel(companyId, Direction.INBOUND, Channel.EMAIL);
+
+		double firstResponseMinutes = computeFirstResponseMinutes(companyId);
+		int slaTargetMinutes = 20;
+		double conversionRate = computeConversionRate(active);
+		double onTimeTasksRate = computeOnTimeTasksRate(companyId);
+
+		return new DashboardSummary(
+				active.size(), leads, customers, outbound, responseRate, overdue,
+				whatsappSent, whatsappReceived, emailSent, emailReceived,
+				firstResponseMinutes, slaTargetMinutes, conversionRate, onTimeTasksRate);
 	}
 
+	private double computeFirstResponseMinutes(Long companyId) {
+		// Para cada conversación, tiempo del primer INBOUND al primer OUTBOUND posterior.
+		List<Object[]> rows = messages.findFirstResponseTimesByCompany(companyId);
+		if (rows.isEmpty()) {
+			return 0.0;
+		}
+		double totalMinutes = rows.stream()
+				.mapToDouble(row -> ((Number) row[1]).doubleValue() / 60000.0)
+				.sum();
+		return totalMinutes / rows.size();
+	}
+
+	private double computeConversionRate(List<Contact> active) {
+		long totalLeads = active.stream().filter(c -> c.getType() == ContactType.LEAD || c.getType() == ContactType.CUSTOMER).count();
+		if (totalLeads == 0) {
+			return 0.0;
+		}
+		long converted = active.stream().filter(c -> c.getType() == ContactType.CUSTOMER).count();
+		return (double) converted / totalLeads;
+	}
+
+	private double computeOnTimeTasksRate(Long companyId) {
+		List<com.startupcrm.backend.task.Task> all = tasks.findByCompanyIdAndDeletedAtIsNull(companyId,
+				org.springframework.data.domain.Pageable.unpaged()).getContent();
+		long completed = all.stream().filter(t -> t.getStatus() == TaskStatus.COMPLETED).count();
+		if (completed == 0) {
+			return 0.0;
+		}
+		long onTime = all.stream()
+				.filter(t -> t.getStatus() == TaskStatus.COMPLETED)
+				.filter(t -> t.getDueAt() != null && t.getCompletedAt() != null && !t.getCompletedAt().isAfter(t.getDueAt()))
+				.count();
+		return (double) onTime / completed;
+	}
+
+	@Transactional(readOnly = true)
 	public List<FunnelCount> funnel(Long companyId) {
 		List<Contact> active = contacts.findByCompanyIdAndDeletedAtIsNull(companyId);
 		return stages.findByCompanyIdOrderByPositionAsc(companyId).stream()

@@ -53,6 +53,7 @@ public class ConversationService {
 		this.providers = map;
 	}
 
+	@Transactional(readOnly = true)
 	public PageResponse<ConversationResponse> list(Long companyId, Channel channel, ConversationStatus status,
 			Long assignedTo, String q, int page, int size) {
 		Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Order.desc("lastMessageAt"), Sort.Order.desc("id")));
@@ -72,6 +73,7 @@ public class ConversationService {
 				filtered.getTotalElements(), filtered.getTotalPages());
 	}
 
+	@Transactional(readOnly = true)
 	public ConversationResponse get(Long companyId, Long conversationId) {
 		return ConversationResponse.from(find(companyId, conversationId));
 	}
@@ -103,6 +105,7 @@ public class ConversationService {
 		return ConversationResponse.from(conversations.save(conversation));
 	}
 
+	@Transactional(readOnly = true)
 	public PageResponse<MessageResponse> messages(Long companyId, Long conversationId, int page, int size) {
 		Conversation conversation = find(companyId, conversationId);
 		Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));

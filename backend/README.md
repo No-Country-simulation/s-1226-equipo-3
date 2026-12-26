@@ -310,6 +310,53 @@ Si el primer arranque se hace directamente con `SPRING_PROFILES_ACTIVE=prod` sob
 - El plan `Free` de Render suspende el Web Service tras 15 minutos sin tráfico (la primera petición siguiente tarda ~1 minuto en responder) y la base PostgreSQL gratuita expira a los 30 días. Para un entorno estable, usar plan pago o una base externa.
 - Los cambios de esquema se agregan como nuevas migraciones `V2__...` en `src/main/resources/db/migration`; Flyway las ejecuta al reiniciar el servicio. No editar migraciones ya aplicadas.
 
+## Tareas (extendido - diseño inicial)
+
+| Método | Ruta | Acceso |
+|---|---|---|
+| `GET` | `/api/v1/tasks?status=&assignedTo=&contactId=&origin=&overdue=&dueFrom=&dueTo=&q=&page=&size=` | `ADMIN` y `AGENT` |
+| `POST` | `/api/v1/tasks` | `ADMIN` y `AGENT` |
+| `GET` | `/api/v1/tasks/{id}` | `ADMIN` y `AGENT` |
+| `PATCH` | `/api/v1/tasks/{id}` | `ADMIN` y `AGENT` |
+| `PATCH` | `/api/v1/tasks/{id}/complete` | `ADMIN` y `AGENT` |
+| `DELETE` | `/api/v1/tasks/{id}` | `ADMIN` y `AGENT` |
+| `GET` | `/api/v1/tasks/summary` | `ADMIN` y `AGENT` |
+| `GET` | `/api/v1/reminders/due` | `ADMIN` y `AGENT` |
+
+`POST /api/v1/tasks` acepta ahora `suggestedChannel` (`WHATSAPP`/`EMAIL`), `origin` (`MANUAL`/`AUTO`) y `ruleKey`. `origin=AUTO` con `ruleKey` se usa para tareas generadas por reglas del sistema.
+
+`TaskResponse` incluye ahora: `contactName`, `contactCompany`, `contactType`, `contactStageName`, `assignedToName`, `suggestedChannel`, `origin`, `ruleKey`, `overdue` (calculado), `hasConversation`.
+
+## Directorio de usuarios
+
+| Método | Ruta | Acceso |
+|---|---|---|
+| `GET` | `/api/v1/users/directory` | `ADMIN` y `AGENT` |
+
+Devuelve `{id, fullName, email, role, active}` de todos los usuarios activos de la empresa del token. Usado por el modal de recordatorio para asignar responsable sin exponer emails ni datos sensibles del endpoint de administración.
+
+## Dashboard (extendido - diseño inicial)
+
+| Método | Ruta | Acceso |
+|---|---|---|
+| `GET` | `/api/v1/dashboard/summary` | `ADMIN` y `AGENT` |
+| `GET` | `/api/v1/dashboard/funnel` | `ADMIN` y `AGENT` |
+| `GET` | `/api/v1/dashboard/messages-series?from&to&agentId&channel` | `ADMIN` y `AGENT` |
+| `GET` | `/api/v1/dashboard/agents-performance?from&to&channel` | `ADMIN` y `AGENT` |
+| `GET` | `/api/v1/dashboard/export?format=csv` | `ADMIN` y `AGENT` |
+
+`DashboardSummary` incluye ahora: `messagesWhatsappSent`, `messagesWhatsappReceived`, `messagesEmailSent`, `messagesEmailReceived`, `firstResponseMinutes`, `slaTargetMinutes`, `conversionRate`, `onTimeTasksRate`.
+
+- `messages-series`: buckets diarios con 4 series (WA Env., WA Rec., Correo Env., Correo Rec.).
+- `agents-performance`: una fila por usuario activo con contactos asignados, mensajes enviados, tasa de respuesta, tareas a tiempo.
+- `export`: descarga CSV con las métricas del resumen.
+
+## Migraciones
+
+- Ubicación: `src/main/resources/db/migration`.
+- Versión inicial: `V1__init_schema.sql` (no editar).
+- `V2__design_alignment.sql`: añade columnas `suggested_channel`, `origin`, `rule_key` a `tasks`, y `kind` a `messages` (preparado para nota interna, fase 2). Aditiva, nunca modifica `V1`.
+
 ## Contrato de canales (mocks locales)
 
 `ChannelProvider` abstrae el envío de mensajes con `ChannelType.EMAIL` y `ChannelType.WHATSAPP`. Las implementaciones `EmailMockChannelProvider` y `WhatsAppMockChannelProvider` devuelven `ProviderStatus.ACCEPTED` con un `providerMessageId` con prefijo `mock-`; **no envían** correos ni mensajes reales. `ProviderResponse.rejected(...)` permite representar un rechazo con su motivo. Todavía no hay endpoints ni persistencia para conversaciones o mensajes.
@@ -329,7 +376,9 @@ backend/
 │   │   │   ├── contact/      # Contact, ContactTag, repositorios, servicio, controlador y DTOs
 │   │   │   ├── funnel/       # FunnelStage, repositorio, servicio, controlador y DTOs
 │   │   │   ├── tag/          # Tag, repositorio, servicio, controlador y DTOs
-│   │   │   └── user/         # User, UserRole, UserRepository
+│   │   │   ├── task/         # Task, TaskOrigin, DTOs, servicio, controlador
+│   │   │   ├── dashboard/    # DashboardService, DashboardSummary, DTOs de métricas extendidas
+│   │   │   └── user/         # User, UserRole, UserRepository, directorio de usuarios
 │   │   └── resources/
 │   │       ├── application.properties
 │   │       └── db/migration/
@@ -342,4 +391,6 @@ backend/
 
 ## Estado del desarrollo
 
-Fundación del MVP, autenticación JWT y usuarios (BE-05 a BE-08), CRUD de etapas del funnel (BE-09), etiquetas (BE-10) y contactos con filtros (BE-11): esquema multi-tenant, entidades base, seed local, health, Swagger, seguridad con roles `ADMIN`/`AGENT`, login, `/auth/me`, refresh, logout y gestión por empresa. Se incorporó el contrato de canales con mocks locales de Email/WhatsApp y ejemplos OpenAPI alineados con los DTOs del plan adaptado. Siguen inbox, tareas y dashboard según el plan adaptado.
+Fundación del MVP, autenticación JWT y usuarios (BE-05 a BE-08), CRUD de etapas del funnel (BE-09), etiquetas (BE-10) y contactos con filtros (BE-11): esquema multi-tenant, entidades base, seed local, health, Swagger, seguridad con roles `ADMIN`/`AGENT`, login, `/auth/me`, refresh, logout y gestión por empresa. Se incorporó el contrato de canales con mocks locales de Email/WhatsApp.
+
+Alineación al diseño inicial (4 pantallas de referencia): tareas con canal sugerido/origen/regla y DTO enriquecido (contacto, empresa, tipo, etapa, responsable, sobre vencimiento), conversaciones con datos de contacto en el dashboard, directorio de usuarios para asignación de responsable, dashboard extendido con desglose de mensajes por canal, 1ra respuesta promedio, conversión Lead→Cliente, series de mensajes, rendimiento por agente y exportación CSV. Migración `V2__design_alignment.sql` aditiva sobre `V1`. Backend y frontend reconstruidos en `TasksPage`, `InboxPage` y `AnalyticsPage` con todos los datos y acciones contra API real (cero hardcode).

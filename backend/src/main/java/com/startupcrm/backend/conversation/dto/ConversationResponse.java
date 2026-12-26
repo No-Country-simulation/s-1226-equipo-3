@@ -10,20 +10,33 @@ public record ConversationResponse(
 		Long id,
 		Long contactId,
 		String contactName,
+		String contactType,
+		String contactCompany,
+		String contactStageName,
+		String contactPhone,
+		String contactEmail,
 		Channel channel,
 		ConversationStatus status,
 		Long assignedToUserId,
+		String assignedToName,
 		OffsetDateTime lastMessageAt,
 		OffsetDateTime createdAt) {
 
 	public static ConversationResponse from(Conversation conversation) {
+		var contact = conversation.getContact();
 		return new ConversationResponse(
 				conversation.getId(),
-				conversation.getContact().getId(),
-				conversation.getContact().getFirstName() + (conversation.getContact().getLastName() == null ? "" : " " + conversation.getContact().getLastName()),
+				contact.getId(),
+				contact.getFirstName() + (contact.getLastName() == null ? "" : " " + contact.getLastName()),
+				contact.getType() == null ? null : contact.getType().name(),
+				contact.getCompanyName(),
+				contact.getStage() == null ? null : contact.getStage().getName(),
+				contact.getPhone(),
+				contact.getEmail(),
 				conversation.getChannel(),
 				conversation.getStatus(),
 				conversation.getAssignedTo() == null ? null : conversation.getAssignedTo().getId(),
+				conversation.getAssignedTo() == null ? null : conversation.getAssignedTo().getFullName(),
 				conversation.getLastMessageAt(),
 				conversation.getCreatedAt());
 	}

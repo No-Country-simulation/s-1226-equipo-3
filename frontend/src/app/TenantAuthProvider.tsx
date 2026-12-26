@@ -22,7 +22,11 @@ const TenantAuthContext = createContext<TenantAuthContextValue | null>(null);
 const TOKEN_KEY = 'startup_crm_access_token';
 
 export function TenantAuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
+  const [token, setToken] = useState<string | null>(() => {
+    const storedToken = localStorage.getItem(TOKEN_KEY);
+    setAccessToken(storedToken);
+    return storedToken;
+  });
   const [apiUser, setApiUser] = useState<InternalUser | null>(() => {
     const stored = localStorage.getItem('startup_crm_session');
     if (!stored) return null;
@@ -74,6 +78,7 @@ export function TenantAuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(TOKEN_KEY, response.accessToken);
     localStorage.setItem('startup_crm_session', JSON.stringify(user));
     localStorage.setItem('startup_crm_company', JSON.stringify(response.company));
+    setAccessToken(response.accessToken);
     setToken(response.accessToken);
     setApiUser(user);
     setCompany(response.company);
@@ -84,6 +89,7 @@ export function TenantAuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem('startup_crm_session');
     localStorage.removeItem('startup_crm_company');
+    setAccessToken(null);
     setToken(null);
     setApiUser(null);
     setCompany(null);

@@ -20,10 +20,13 @@ import com.startupcrm.backend.task.dto.TaskCreateRequest;
 import com.startupcrm.backend.task.dto.TaskResponse;
 import com.startupcrm.backend.task.dto.TaskUpdateRequest;
 
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/v1/tasks")
+@Tag(name = "Tasks")
 public class TaskController {
 	private final TaskService service;
 
@@ -34,8 +37,17 @@ public class TaskController {
 	@GetMapping
 	public PageResponse<TaskResponse> list(@AuthenticationPrincipal UserPrincipal principal,
 			@RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "20") int size) {
-		return service.list(principal.companyId(), page, size);
+			@RequestParam(defaultValue = "20") int size,
+			@RequestParam(required = false) String status,
+			@RequestParam(required = false) Long assignedTo,
+			@RequestParam(required = false) Long contactId,
+			@RequestParam(required = false) String origin,
+			@RequestParam(required = false) Boolean overdue,
+			@RequestParam(required = false) String dueFrom,
+			@RequestParam(required = false) String dueTo,
+			@RequestParam(required = false) String q) {
+		return service.list(principal.companyId(), page, size, status, assignedTo, contactId, origin, overdue, dueFrom,
+				dueTo, q);
 	}
 
 	@PostMapping
@@ -48,6 +60,11 @@ public class TaskController {
 	@GetMapping("/reminder-check")
 	public List<TaskResponse> dueReminders(@AuthenticationPrincipal UserPrincipal principal) {
 		return service.dueReminders(principal.companyId());
+	}
+
+	@GetMapping("/summary")
+	public com.startupcrm.backend.task.dto.TaskSummaryResponse taskSummary(@AuthenticationPrincipal UserPrincipal principal) {
+		return service.summary(principal.companyId());
 	}
 
 	@GetMapping("/{id}")
