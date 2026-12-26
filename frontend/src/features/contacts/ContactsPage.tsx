@@ -1,6 +1,6 @@
-import { Filter, Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { Filter, Mail, MessageSquare, Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTenantAuth } from '../../app/TenantAuthProvider';
 import type { ContactType } from '../../shared/types/crm.types';
 import { PageHeader } from '../../shared/components/PageHeader';
@@ -9,10 +9,12 @@ import { ApiError } from '../../shared/api/client';
 import { listFunnelStages, listTags, listUsers, type FunnelStage, type TagResponse, type UserResponse } from '../../shared/api/config';
 import { ContactFormModal } from './ContactFormModal';
 import { createSavedView, downloadContactsCsv, listSavedViews, type SavedView } from '../../shared/api/savedViews';
+import { createConversation } from '../../shared/api/conversations';
 
 export function ContactsPage({ type }: { type: ContactType }) {
   const { currentOrganization } = useTenantAuth();
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [stageId, setStageId] = useState<number | undefined>();
   const [tagId, setTagId] = useState<number | undefined>();
@@ -31,6 +33,7 @@ export function ContactsPage({ type }: { type: ContactType }) {
   const [editing, setEditing] = useState<ContactResponse | null>(null);
   const [savedViews, setSavedViews] = useState<SavedView[]>([]);
   const [viewName, setViewName] = useState('');
+  const [conversationTarget, setConversationTarget] = useState<{ id: number; name: string } | null>(null);
   useEffect(() => {
     setQuery('');
     setStageId(undefined);
@@ -101,6 +104,17 @@ export function ContactsPage({ type }: { type: ContactType }) {
     setApiContacts(response.content);
     setTotalPages(response.totalPages);
     setTotalElements(response.totalElements);
+  };
+
+  const startConversation = async (channel: 'WHATSAPP' | 'EMAIL') => {
+    if (!conversationTarget) return;
+    try {
+      await createConversation(conversationTarget.id, channel);
+      setConversationTarget(null);
+      navigate('/inbox');
+    } catch (exception) {
+      setApiError(exception instanceof ApiError ? exception.problem.detail : 'No se pudo iniciar la conversación');
+    }
   };
 
   const saveContact = async (request: ContactCreateRequest | ContactUpdateRequest) => {
@@ -214,6 +228,15 @@ export function ContactsPage({ type }: { type: ContactType }) {
                   <td className="px-4 py-4"><div className="flex gap-1.5">{contact.tags.map((tag) => <span key={tag} className="rounded-md bg-slate-100 px-2 py-1 text-[10px] text-slate-600">{tag}</span>)}</div></td>
                   <td className="px-4 py-4 text-xs text-slate-600">{contact.assignedToName || <span className="text-slate-400">Sin asignar</span>}</td>
                   <td className="px-4 py-4 text-xs text-slate-500">{contact.phone}</td>
+                  <td className="px-4 py-4">
+                    <button
+                      type="button"
+                      onClick={() => setConversationTarget({ id: Number(contact.id), name: contact.fullName })}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-100"
+                    >
+                      <MessageSquare size={13} /> Iniciar conversación
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -239,6 +262,30 @@ export function ContactsPage({ type }: { type: ContactType }) {
         onSubmit={saveContact}
         onDelete={editing ? deleteEditingContact : undefined}
       />
+
+      {conversationTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4" onClick={() => setConversationTarget(null)}>
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-semibold text-slate-800">Iniciar conversación</h3>
+            <p className="mt-2 text-sm text-slate-600">
+              Elige el canal para iniciar la conversación con <span className="font-semibold text-slate-800">{conversationTarget.name}</span>.
+            </p>
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <button type="button" onClick={() => startConversation('WHATSAPP')} className="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700 hover:bg-emerald-100">
+                <MessageSquare size={16} /> WhatsApp
+              </button>
+              <button type="button" onClick={() => startConversation('EMAIL')} className="inline-flex items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-100">
+                <Mail size={16} /> Correo
+              </button>
+            </div>
+            <div className="mt-5 flex justify-end">
+              <button type="button" onClick={() => setConversationTarget(null)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

@@ -2,6 +2,7 @@ package com.startupcrm.backend.task.dto;
 
 import java.time.OffsetDateTime;
 
+import com.startupcrm.backend.task.TaskOrigin;
 import com.startupcrm.backend.task.TaskStatus;
 
 import jakarta.validation.constraints.Positive;
@@ -14,5 +15,8 @@ public record TaskUpdateRequest(
 		@Positive Long assignedToUserId,
 		OffsetDateTime dueAt,
 		OffsetDateTime reminderAt,
-		TaskStatus status) {
+		TaskStatus status,
+		String suggestedChannel,
+		TaskOrigin origin,
+		String ruleKey) {
 }

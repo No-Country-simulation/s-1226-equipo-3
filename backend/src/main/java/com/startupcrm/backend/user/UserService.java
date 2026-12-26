@@ -17,7 +17,11 @@ import com.startupcrm.backend.company.Company;
 import com.startupcrm.backend.company.CompanyRepository;
 import com.startupcrm.backend.user.dto.CreateUserRequest;
 import com.startupcrm.backend.user.dto.UpdateUserRequest;
+import com.startupcrm.backend.user.dto.UserDirectoryResponse;
 import com.startupcrm.backend.user.dto.UserResponse;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class UserService {
@@ -103,5 +107,12 @@ public class UserService {
 				&& users.countByCompanyIdAndRoleAndActiveTrue(companyId, UserRole.ADMIN) <= 1) {
 			throw new ConflictException("Cannot remove the last active admin");
 		}
+	}
+
+	public List<UserDirectoryResponse> directory(Long companyId) {
+		return users.findByCompanyId(companyId, org.springframework.data.domain.Pageable.unpaged())
+				.getContent().stream()
+				.map(UserDirectoryResponse::from)
+				.collect(Collectors.toList());
 	}
 }
