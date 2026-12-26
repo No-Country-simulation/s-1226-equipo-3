@@ -1,5 +1,6 @@
 import { Filter, Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTenantAuth } from '../../app/TenantAuthProvider';
 import type { ContactType } from '../../shared/types/crm.types';
 import { PageHeader } from '../../shared/components/PageHeader';
@@ -7,10 +8,11 @@ import { createContact, deleteContact, getContact, listContacts, updateContact, 
 import { ApiError } from '../../shared/api/client';
 import { listFunnelStages, listTags, listUsers, type FunnelStage, type TagResponse, type UserResponse } from '../../shared/api/config';
 import { ContactFormModal } from './ContactFormModal';
-import { exportContactsCsv, listSavedViews, type SavedView } from '../../shared/api/savedViews';
+import { createSavedView, downloadContactsCsv, listSavedViews, type SavedView } from '../../shared/api/savedViews';
 
 export function ContactsPage({ type }: { type: ContactType }) {
   const { currentOrganization } = useTenantAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState('');
   const [stageId, setStageId] = useState<number | undefined>();
   const [tagId, setTagId] = useState<number | undefined>();
@@ -28,6 +30,7 @@ export function ContactsPage({ type }: { type: ContactType }) {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<ContactResponse | null>(null);
   const [savedViews, setSavedViews] = useState<SavedView[]>([]);
+  const [viewName, setViewName] = useState('');
   useEffect(() => {
     setQuery('');
     setStageId(undefined);
@@ -38,11 +41,20 @@ export function ContactsPage({ type }: { type: ContactType }) {
     setPage(0);
   }, [currentOrganization.id, type]);
   useEffect(() => {
-    Promise.all([listFunnelStages(), listTags(), listUsers(), listSavedViews('CONTACTS')]).then(([stageRows, tagRows, userRows, viewRows]) => {
+    const editId = Number(searchParams.get('edit'));
+    Promise.all([
+      listFunnelStages(), listTags(), listUsers(), listSavedViews('CONTACTS'),
+      Number.isInteger(editId) && editId > 0 ? getContact(editId) : Promise.resolve(null),
+    ]).then(([stageRows, tagRows, userRows, viewRows, contact]) => {
       setStages(stageRows.filter((stage) => stage.isActive));
       setTags(tagRows.content);
       setUsers(userRows.content);
       setSavedViews(viewRows);
+      if (contact) {
+        setEditing(contact);
+        setFormOpen(true);
+        setSearchParams({}, { replace: true });
+      }
     }).catch(() => undefined);
   }, []);
 
@@ -106,6 +118,19 @@ export function ContactsPage({ type }: { type: ContactType }) {
     setLoading(false);
   };
 
+  const saveView = async () => {
+    if (!viewName.trim()) return;
+    try {
+      const created = await createSavedView(viewName.trim(), 'CONTACTS', { stageId, tagId, assignedTo });
+      setSavedViews((current) => [...current, created]);
+      setSelectedView(String(created.id));
+      setViewName('');
+      setApiError('');
+    } catch (exception) {
+      setApiError(exception instanceof Error ? exception.message : 'No se pudo guardar la vista');
+    }
+  };
+
   const title = type === 'lead' ? 'Leads' : 'Clientes';
   const views = savedViews.filter((view) => view.module === 'CONTACTS');
   const filteredContacts = useMemo(
@@ -118,9 +143,10 @@ export function ContactsPage({ type }: { type: ContactType }) {
       type: contact.type === 'LEAD' ? 'lead' as const : 'client' as const,
       commercialStatus: contact.commercialStatus,
       assignedToUserId: contact.assignedToUserId ? String(contact.assignedToUserId) : null,
+      assignedToName: users.find((user) => user.id === contact.assignedToUserId)?.fullName || null,
       tags: contact.tags.map((tag) => tag.name),
     })),
-    [apiContacts, currentOrganization.id],
+    [apiContacts, currentOrganization.id, users],
   );
 
   return (
@@ -147,7 +173,7 @@ export function ContactsPage({ type }: { type: ContactType }) {
             </select>
             <Filter size={14} className="pointer-events-none absolute left-3 top-2.5 text-slate-400" />
           </label>
-          <button className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-600 shadow-sm"><SlidersHorizontal size={14} /> Filtros</button>
+          <button type="button" onClick={() => { setQuery(''); setStageId(undefined); setTagId(undefined); setAssignedTo(undefined); setSelectedView(''); setPage(0); }} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-600 shadow-sm"><SlidersHorizontal size={14} /> Limpiar filtros</button>
         </div>
         <label className="flex items-center gap-2 text-xs text-slate-500">
           <span>Vista guardada</span>
@@ -158,16 +184,20 @@ export function ContactsPage({ type }: { type: ContactType }) {
             const tagValue = view?.filters.tagId;
             setStageId(typeof stageValue === 'number' ? stageValue : typeof stageValue === 'string' ? Number(stageValue) : undefined);
             setTagId(typeof tagValue === 'number' ? tagValue : typeof tagValue === 'string' ? Number(tagValue) : undefined);
+            const ownerValue = view?.filters.assignedTo;
+            setAssignedTo(typeof ownerValue === 'number' ? ownerValue : typeof ownerValue === 'string' ? Number(ownerValue) : undefined);
           }} className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 font-medium text-slate-700 outline-none">
             <option value="">Todas las vistas</option>
             {views.map((view) => <option key={view.id} value={view.id}>{view.name}</option>)}
           </select>
+          <input aria-label="Nombre de vista guardada" value={viewName} onChange={(event) => setViewName(event.target.value)} placeholder="Nombre de vista" className="w-36 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs outline-none" />
+          <button type="button" onClick={saveView} disabled={!viewName.trim()} className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2.5 text-xs font-semibold text-blue-700 disabled:opacity-40">Guardar vista</button>
         </label>
       </div>
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-100/70">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
           <p className="text-sm font-bold text-slate-800">{title} <span className="ml-1 font-medium text-slate-400">{filteredContacts.length}</span></p>
-          <a href={exportContactsCsv()} target="_blank" rel="noreferrer" className="text-xs font-semibold text-blue-600 hover:text-blue-700">Exportar CSV</a>
+          <button type="button" onClick={() => downloadContactsCsv().catch((exception) => setApiError(exception instanceof Error ? exception.message : 'No se pudo exportar el CSV'))} className="text-xs font-semibold text-blue-600 hover:text-blue-700">Exportar CSV</button>
         </div>
         <div className="overflow-x-auto">
           {loading && <p role="status" aria-live="polite" className="px-6 py-4 text-sm text-slate-500">Cargando contactos...</p>}
@@ -182,7 +212,7 @@ export function ContactsPage({ type }: { type: ContactType }) {
                   <td className="px-5 py-4"><button type="button" onClick={() => openEdit(contact.id)} className="flex items-center gap-3 text-left"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-cyan-100 text-[11px] font-bold text-blue-800">{contact.fullName.split(' ').map((part) => part[0]).slice(0, 2).join('')}</span><span><span className="block text-xs font-semibold text-slate-800">{contact.fullName}</span><span className="mt-0.5 block text-[11px] text-slate-400">{contact.email}</span></span></button></td>
                   <td className="px-4 py-4"><span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-700">{contact.commercialStatus}</span></td>
                   <td className="px-4 py-4"><div className="flex gap-1.5">{contact.tags.map((tag) => <span key={tag} className="rounded-md bg-slate-100 px-2 py-1 text-[10px] text-slate-600">{tag}</span>)}</div></td>
-                  <td className="px-4 py-4 text-xs text-slate-600">{contact.assignedToUserId ? 'Sam Agente' : <span className="text-slate-400">Sin asignar</span>}</td>
+                  <td className="px-4 py-4 text-xs text-slate-600">{contact.assignedToName || <span className="text-slate-400">Sin asignar</span>}</td>
                   <td className="px-4 py-4 text-xs text-slate-500">{contact.phone}</td>
                 </tr>
               ))}

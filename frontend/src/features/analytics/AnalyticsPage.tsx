@@ -17,7 +17,7 @@ export function AnalyticsPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Resumen de rendimiento" title="Métricas generales" description="Indicadores comerciales de la empresa." action={<select aria-label="Periodo" className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-600 outline-none"><option>Últimos 30 días</option><option>Esta semana</option><option>Este año</option></select>} />
+      <PageHeader eyebrow="Resumen de rendimiento" title="Métricas generales" description="Indicadores comerciales de la empresa." />
       {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Contactos activos" value={`${summary?.activeContacts ?? 0}`} change="Datos reales" icon={ContactRound} tone="blue" />

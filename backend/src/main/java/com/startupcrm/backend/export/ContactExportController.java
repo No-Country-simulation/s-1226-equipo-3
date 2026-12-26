@@ -3,6 +3,8 @@ package com.startupcrm.backend.export;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -17,14 +19,18 @@ import org.springframework.web.bind.annotation.RestController;
 import com.startupcrm.backend.auth.UserPrincipal;
 import com.startupcrm.backend.contact.Contact;
 import com.startupcrm.backend.contact.ContactRepository;
+import com.startupcrm.backend.contact.ContactTag;
+import com.startupcrm.backend.contact.ContactTagRepository;
 
 @RestController
 @RequestMapping("/api/v1/exports")
 public class ContactExportController {
 	private final ContactRepository contacts;
+	private final ContactTagRepository contactTags;
 
-	public ContactExportController(ContactRepository contacts) {
+	public ContactExportController(ContactRepository contacts, ContactTagRepository contactTags) {
 		this.contacts = contacts;
+		this.contactTags = contactTags;
 	}
 
 	@GetMapping("/contacts")
@@ -35,6 +41,10 @@ public class ContactExportController {
 			throw new com.startupcrm.backend.common.exception.InvalidRequestException("Unsupported export format");
 		}
 		List<Contact> rows = contacts.findByCompanyIdAndDeletedAtIsNull(principal.companyId());
+		Map<Long, String> tagsByContact = rows.isEmpty() ? Map.of() : contactTags
+				.findByContactIdIn(rows.stream().map(Contact::getId).toList()).stream()
+				.collect(Collectors.groupingBy(ContactTag::getContactId,
+						Collectors.mapping(tag -> tag.getTag().getName(), Collectors.joining("; "))));
 		StringBuilder csv = new StringBuilder("id,fullName,type,email,phone,company,stage,commercialStatus,assignedTo,tags,createdAt\n");
 		for (Contact contact : rows) {
 			csv.append(String.join(",",
@@ -47,7 +57,7 @@ public class ContactExportController {
 					safe(contact.getStage().getName()),
 					safe(contact.getStage().getName()),
 					contact.getAssignedTo() == null ? "" : safe(contact.getAssignedTo().getFullName()),
-					"",
+					safe(tagsByContact.get(contact.getId())),
 					contact.getCreatedAt() == null ? "" : contact.getCreatedAt().toString())).append('\n');
 		}
 		String filename = "contacts-" + LocalDate.now() + ".csv";

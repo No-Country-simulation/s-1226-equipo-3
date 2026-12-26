@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import com.startupcrm.backend.contact.Contact;
 import com.startupcrm.backend.contact.ContactRepository;
 import com.startupcrm.backend.contact.ContactType;
+import com.startupcrm.backend.conversation.Direction;
+import com.startupcrm.backend.conversation.MessageRepository;
 import com.startupcrm.backend.funnel.FunnelStage;
 import com.startupcrm.backend.funnel.FunnelStageRepository;
 import com.startupcrm.backend.task.TaskRepository;
@@ -18,11 +20,13 @@ public class DashboardService {
 	private final ContactRepository contacts;
 	private final FunnelStageRepository stages;
 	private final TaskRepository tasks;
+	private final MessageRepository messages;
 
-	public DashboardService(ContactRepository contacts, FunnelStageRepository stages, TaskRepository tasks) {
+	public DashboardService(ContactRepository contacts, FunnelStageRepository stages, TaskRepository tasks, MessageRepository messages) {
 		this.contacts = contacts;
 		this.stages = stages;
 		this.tasks = tasks;
+		this.messages = messages;
 	}
 
 	public DashboardSummary summary(Long companyId) {
@@ -34,7 +38,10 @@ public class DashboardService {
 				.filter(task -> task.getStatus() == TaskStatus.PENDING)
 				.filter(task -> task.getDueAt() != null && task.getDueAt().isBefore(OffsetDateTime.now()))
 				.count();
-		return new DashboardSummary(active.size(), leads, customers, 0, 0.0, overdue);
+		long outbound = messages.countByCompanyIdAndDirection(companyId, Direction.OUTBOUND);
+		long inbound = messages.countByCompanyIdAndDirection(companyId, Direction.INBOUND);
+		double responseRate = inbound == 0 ? 0.0 : Math.min(1.0, (double) outbound / inbound);
+		return new DashboardSummary(active.size(), leads, customers, outbound, responseRate, overdue);
 	}
 
 	public List<FunnelCount> funnel(Long companyId) {

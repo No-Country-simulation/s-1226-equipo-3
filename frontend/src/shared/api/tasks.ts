@@ -40,3 +40,7 @@ export function completeTask(id: number) {
 export function deleteTask(id: number) {
   return apiFetch<void>(`/api/v1/tasks/${id}`, { method: 'DELETE' });
 }
+
+export function listDueReminders() {
+  return apiFetch<TaskResponse[]>('/api/v1/reminders/due');
+}

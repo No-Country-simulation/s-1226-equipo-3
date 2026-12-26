@@ -6,8 +6,8 @@ import { ApiError } from '../../shared/api/client';
 export function LoginPage() {
   const { isAuthenticated, login } = useTenantAuth();
   const location = useLocation();
-  const [email, setEmail] = useState('admin@startupcrm.dev');
-  const [password, setPassword] = useState('Admin123!');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 

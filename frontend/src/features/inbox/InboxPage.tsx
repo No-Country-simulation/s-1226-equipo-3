@@ -1,11 +1,13 @@
-import { ArrowUpRight, Mail, MessageCircle, MoreHorizontal, Plus, Search } from 'lucide-react';
+import { ArrowUpRight, Mail, MessageCircle, Plus, RefreshCw, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { createConversation, listConversations, listMessages, sendMessage, type Conversation, type Message } from '../../shared/api/conversations';
-import { listContacts } from '../../shared/api/contacts';
+import { getContact, listContacts } from '../../shared/api/contacts';
 import { ApiError } from '../../shared/api/client';
 
 export function InboxPage() {
+  const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<number | null>(null);
@@ -14,13 +16,25 @@ export function InboxPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
+  const reloadConversations = () => {
     setLoading(true);
-    listConversations({ q: query || undefined, page: 0, size: 50 })
-      .then((result) => { setConversations(result.content); if (activeId === null && result.content[0]) setActiveId(result.content[0].id); })
+    return listConversations({ q: query || undefined, page: 0, size: 50 })
+      .then((result) => { setConversations(result.content); setActiveId((current) => current ?? result.content[0]?.id ?? null); setError(''); })
       .catch((exception) => setError(exception instanceof Error ? exception.message : 'No se pudieron cargar conversaciones'))
       .finally(() => setLoading(false));
-  }, [query]);
+  };
+
+  useEffect(() => { reloadConversations(); }, [query]);
+
+  const openContact = async () => {
+    if (!selected) return;
+    try {
+      const contact = await getContact(selected.contactId);
+      navigate(`/contacts/${contact.type === 'LEAD' ? 'leads' : 'clients'}?edit=${contact.id}`);
+    } catch (exception) {
+      setError(exception instanceof Error ? exception.message : 'No se pudo cargar el contacto');
+    }
+  };
 
   useEffect(() => {
     if (activeId === null) return;
@@ -72,7 +86,7 @@ export function InboxPage() {
       {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
       <section className="grid min-h-[560px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-100/70 lg:grid-cols-[320px_1fr]">
         <div className="border-b border-slate-100 lg:border-b-0 lg:border-r">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4"><h2 className="text-sm font-bold">Conversaciones <span className="ml-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] text-blue-700">{conversations.length}</span></h2><button aria-label="Más opciones" className="text-slate-400"><MoreHorizontal size={19} /></button></div>
+          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4"><h2 className="text-sm font-bold">Conversaciones <span className="ml-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] text-blue-700">{conversations.length}</span></h2><button type="button" onClick={reloadConversations} aria-label="Recargar conversaciones" title="Recargar conversaciones" className="text-slate-400 hover:text-slate-600"><RefreshCw size={17} /></button></div>
           <div className="px-4 py-3"><div className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-slate-400"><Search size={15} /><input aria-label="Buscar conversación" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar contacto..." className="w-full bg-transparent text-xs text-slate-700 outline-none" /></div></div>
           <div className="max-h-[420px] overflow-y-auto">
             {loading && <p className="px-5 py-8 text-center text-xs text-slate-400">Cargando conversaciones...</p>}
@@ -88,7 +102,7 @@ export function InboxPage() {
         <div className="flex min-h-[490px] flex-col">
           {selected ? (
             <>
-              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-cyan-100 text-xs font-bold text-cyan-800">{selected.contactName.split(' ').map((part) => part[0]).slice(0, 2).join('')}</span><div><p className="text-sm font-bold">{selected.contactName}</p><p className="mt-0.5 text-xs text-slate-500">{selected.channel}</p></div></div><button className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600">Ver contacto <ArrowUpRight size={14} /></button></div>
+              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-cyan-100 text-xs font-bold text-cyan-800">{selected.contactName.split(' ').map((part) => part[0]).slice(0, 2).join('')}</span><div><p className="text-sm font-bold">{selected.contactName}</p><p className="mt-0.5 text-xs text-slate-500">{selected.channel}</p></div></div><button type="button" onClick={openContact} className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Ver contacto <ArrowUpRight size={14} /></button></div>
               <div className="flex flex-1 flex-col justify-end gap-4 bg-slate-50/60 p-5">
                 {thread.map((message) => <div key={message.id} className={`max-w-[78%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${message.direction === 'OUTBOUND' ? 'ml-auto rounded-br-md bg-blue-600 text-white' : 'rounded-bl-md border border-slate-100 bg-white text-slate-700'}`}><p>{message.body}</p><p className="mt-2 text-[10px] opacity-70">{message.deliveryStatus}</p></div>)}
                 {thread.length === 0 && <p className="text-center text-sm text-slate-400">Sin mensajes.</p>}

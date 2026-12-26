@@ -8,14 +8,24 @@ import {
   Settings2,
   UsersRound,
 } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import { useTenantAuth } from '../../app/TenantAuthProvider';
+import { listConversations } from '../../shared/api/conversations';
 
 const baseLink =
   'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors';
 
 export function Sidebar() {
   const { currentUser } = useTenantAuth();
+  const { pathname } = useLocation();
+  const [conversationCount, setConversationCount] = useState(0);
+
+  useEffect(() => {
+    listConversations({ page: 0, size: 1 })
+      .then((result) => setConversationCount(result.totalElements))
+      .catch(() => setConversationCount(0));
+  }, [pathname]);
 
   return (
     <>
@@ -33,7 +43,7 @@ export function Sidebar() {
           <div>
             <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Workspace</p>
             <NavLink to="/inbox" className={({ isActive }) => `${baseLink} ${isActive ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50'}`}>
-              <Inbox size={18} /> Bandeja <span className="ml-auto rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700">2</span>
+              <Inbox size={18} /> Bandeja <span className="ml-auto rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700">{conversationCount}</span>
             </NavLink>
             <p className="mb-1 mt-2 px-3 pt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Contactos</p>
             <NavLink to="/contacts/leads" className={({ isActive }) => `${baseLink} ${isActive ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50'}`}>

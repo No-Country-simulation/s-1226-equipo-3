@@ -1,8 +1,27 @@
-import { Bell, Building2, LogOut, Search } from 'lucide-react';
+import { Bell, Building2, LogOut } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTenantAuth } from '../../app/TenantAuthProvider';
+import { listDueReminders, type TaskResponse } from '../../shared/api/tasks';
 
 export function Topbar() {
   const { currentOrganization, currentUser, logout } = useTenantAuth();
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [reminders, setReminders] = useState<TaskResponse[]>([]);
+  const [loadingReminders, setLoadingReminders] = useState(false);
+
+  const toggleNotifications = () => {
+    if (notificationsOpen) {
+      setNotificationsOpen(false);
+      return;
+    }
+    setNotificationsOpen(true);
+    setLoadingReminders(true);
+    listDueReminders()
+      .then(setReminders)
+      .catch(() => setReminders([]))
+      .finally(() => setLoadingReminders(false));
+  };
 
   return (
     <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
@@ -17,13 +36,25 @@ export function Topbar() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <div className="hidden h-9 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs text-slate-400 md:flex">
-            <Search size={15} /> Buscar en el CRM <kbd className="ml-8 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px]">⌘ K</kbd>
+          <div className="relative">
+            <button type="button" onClick={toggleNotifications} aria-label="Notificaciones" aria-expanded={notificationsOpen} className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50">
+              <Bell size={17} />
+              {reminders.length > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-cyan-500 px-1 text-[9px] font-bold text-white ring-2 ring-white">{reminders.length}</span>}
+            </button>
+            {notificationsOpen && (
+              <div className="absolute right-0 z-30 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
+                <p className="text-xs font-bold text-slate-800">Recordatorios vencidos</p>
+                {loadingReminders && <p className="mt-3 text-xs text-slate-400">Cargando...</p>}
+                {!loadingReminders && reminders.length === 0 && <p className="mt-3 text-xs text-slate-400">Sin recordatorios pendientes.</p>}
+                {!loadingReminders && reminders.length > 0 && (
+                  <ul className="mt-3 space-y-2">
+                    {reminders.map((task) => <li key={task.id} className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700">{task.title}</li>)}
+                  </ul>
+                )}
+                <Link to="/tasks" onClick={() => setNotificationsOpen(false)} className="mt-3 block text-center text-xs font-semibold text-blue-600 hover:text-blue-700">Ver tareas</Link>
+              </div>
+            )}
           </div>
-          <button type="button" aria-label="Notificaciones" className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50">
-            <Bell size={17} />
-            <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-cyan-500 ring-2 ring-white" />
-          </button>
           <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2">
             <div className="hidden text-right sm:block">
               <p className="text-xs font-semibold text-slate-700">{currentUser.fullName}</p>
