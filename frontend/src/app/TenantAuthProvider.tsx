@@ -6,25 +6,19 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { demoTenants } from './demoData';
-import type { InternalUser, UserRole } from '../shared/types/crm.types';
+import type { InternalUser } from '../shared/types/crm.types';
 import { login as loginApi, logout as logoutApi, me } from '../shared/api/auth';
 import { setAccessToken } from '../shared/api/client';
 
 interface TenantAuthContextValue {
-  currentOrganization: (typeof demoTenants)[number]['organization'];
+  currentOrganization: { id: string; name: string; slug: string };
   currentUser: InternalUser;
-  contacts: (typeof demoTenants)[number]['contacts'];
-  messages: (typeof demoTenants)[number]['messages'];
-  tasks: (typeof demoTenants)[number]['tasks'];
-  savedViews: (typeof demoTenants)[number]['savedViews'];
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
 }
 
 const TenantAuthContext = createContext<TenantAuthContextValue | null>(null);
-
 const TOKEN_KEY = 'startup_crm_access_token';
 
 export function TenantAuthProvider({ children }: { children: ReactNode }) {
@@ -32,25 +26,15 @@ export function TenantAuthProvider({ children }: { children: ReactNode }) {
   const [apiUser, setApiUser] = useState<InternalUser | null>(() => {
     const stored = localStorage.getItem('startup_crm_session');
     if (!stored) return null;
-    try {
-      return JSON.parse(stored) as InternalUser;
-    } catch {
-      return null;
-    }
+    try { return JSON.parse(stored) as InternalUser; } catch { return null; }
   });
   const [company, setCompany] = useState<{ id: number; name: string; slug: string } | null>(() => {
     const stored = localStorage.getItem('startup_crm_company');
     if (!stored) return null;
-    try {
-      return JSON.parse(stored);
-    } catch {
-      return null;
-    }
+    try { return JSON.parse(stored); } catch { return null; }
   });
 
-  useEffect(() => {
-    setAccessToken(token);
-  }, [token]);
+  useEffect(() => { setAccessToken(token); }, [token]);
 
   useEffect(() => {
     if (!token) return;
@@ -63,7 +47,6 @@ export function TenantAuthProvider({ children }: { children: ReactNode }) {
       setApiUser(null);
       setCompany(null);
     });
-
     const unauthorized = () => {
       logoutApi();
       localStorage.removeItem(TOKEN_KEY);
@@ -77,7 +60,6 @@ export function TenantAuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('startup-crm:unauthorized', unauthorized);
   }, [token]);
 
-  const tenant = demoTenants[0];
   const isAuthenticated = Boolean(token && apiUser && company);
 
   const login = async (email: string, password: string) => {
@@ -107,39 +89,15 @@ export function TenantAuthProvider({ children }: { children: ReactNode }) {
     setCompany(null);
   };
 
-  const currentUser = apiUser ?? {
-    id: 'demo',
-    organizationId: 'demo',
-    fullName: 'Usuario demo',
-    email: '',
-    role: 'agent' as UserRole,
-  };
-  const currentOrganization = company
-    ? { ...tenant.organization, id: String(company.id), name: company.name, slug: company.slug }
-    : tenant.organization;
+  const currentUser = apiUser ?? { id: '0', organizationId: '0', fullName: '', email: '', role: 'agent' as const };
+  const currentOrganization = company ? { id: String(company.id), name: company.name, slug: company.slug } : { id: '0', name: '', slug: '' };
 
-  const value = useMemo<TenantAuthContextValue>(
-    () => ({
-      currentOrganization,
-      currentUser,
-      contacts: tenant.contacts,
-      messages: tenant.messages,
-      tasks: tenant.tasks,
-      savedViews: tenant.savedViews,
-      isAuthenticated,
-      login,
-      logout,
-    }),
-    [isAuthenticated, currentOrganization, currentUser],
-  );
-
+  const value = useMemo<TenantAuthContextValue>(() => ({ currentOrganization, currentUser, isAuthenticated, login, logout }), [isAuthenticated, currentOrganization, currentUser]);
   return <TenantAuthContext.Provider value={value}>{children}</TenantAuthContext.Provider>;
 }
 
 export function useTenantAuth() {
   const context = useContext(TenantAuthContext);
-  if (!context) {
-    throw new Error('useTenantAuth debe usarse dentro de TenantAuthProvider.');
-  }
+  if (!context) throw new Error('useTenantAuth debe usarse dentro de TenantAuthProvider.');
   return context;
 }
