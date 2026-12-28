@@ -149,7 +149,12 @@ public class TaskService {
 		if (request.description() != null) task.setDescription(request.description());
 		if (request.dueAt() != null) task.setDueAt(request.dueAt());
 		if (request.reminderAt() != null) task.setReminderAt(request.reminderAt());
-		if (request.status() != null) task.setStatus(request.status());
+		if (request.status() != null) {
+			task.setStatus(request.status());
+			if (request.status() == TaskStatus.PENDING) {
+				task.setCompletedAt(null);
+			}
+		}
 		if (request.suggestedChannel() != null) task.setSuggestedChannel(request.suggestedChannel());
 		if (request.origin() != null) task.setOrigin(request.origin());
 		if (request.ruleKey() != null) task.setRuleKey(request.ruleKey());
