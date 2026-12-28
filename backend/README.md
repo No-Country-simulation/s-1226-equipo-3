@@ -1,543 +1,174 @@
+# Startup CRM — Backend
 
+API del CRM multi-tenant. El backend administra autenticación, permisos, reglas de negocio, persistencia y documentación OpenAPI.
 
-# Startup CRM - Backend
+## Stack y requisitos
 
-Backend de Startup CRM, una aplicación web para centralizar contactos, clientes y comunicaciones de equipos comerciales.
-
-El backend proporciona la lógica de negocio, persistencia, validación y servicios necesarios para la gestión comercial de startups y pequeños equipos.
-
-## Stack tecnológico
-
-- Java 21.
-- Spring Boot 4.2.0.
-- Spring Web MVC.
-- Spring Data JPA / Hibernate.
-- Jakarta Bean Validation.
-- Spring Security.
-- PostgreSQL 18.
-- Flyway.
-- Maven Wrapper.
-- Docker.
-- Springdoc OpenAPI / Swagger UI.
-- JWT para autenticación.
-
-## Requisitos
-
-- JDK 21, con `JAVA_HOME` configurado.
-- Docker Desktop con Docker Compose.
-- Git.
-
-El proyecto incluye Maven Wrapper, por lo que no es necesario instalar Maven globalmente.
+- Java 21 y Spring Boot 4.2.
+- Spring MVC, Spring Security, Spring Data JPA / Hibernate y Jakarta Validation.
+- PostgreSQL 18, JDBC y Flyway.
+- Maven Wrapper (`mvnw.cmd`); Docker Compose para PostgreSQL local.
+- JWT, BCrypt y Springdoc OpenAPI / Swagger UI.
 
 ## Configuración local
 
-Desde la raíz del repositorio, crear el archivo `.env`:
+Desde la raíz del repositorio:
 
 ```cmd
 copy .env.example .env
 ```
 
-Editar `.env` y configurar una contraseña local propia.
+Configurar una clave propia para `DB_PASSWORD` y un `JWT_SECRET` de al menos 32 caracteres. No subir `.env`. Docker Compose carga este archivo; Spring Boot no lo carga automáticamente.
 
-Ejemplo:
+Variables principales:
 
-```env
-POSTGRES_DB=startup_crm_db
-POSTGRES_USER=startupcrm
-POSTGRES_PASSWORD=TU_CONTRASEÑA_LOCAL
-POSTGRES_PORT=5433
-
-DB_URL=jdbc:postgresql://localhost:5433/startup_crm_db
-DB_USERNAME=startupcrm
-DB_PASSWORD=TU_CONTRASEÑA_LOCAL
-
-JWT_SECRET=CAMBIAR_POR_UN_SECRETO_LARGO_DE_32_CHARS_MINIMO
-JWT_ACCESS_TTL_MINUTES=60
-JWT_REFRESH_TTL_DAYS=30
-FRONTEND_ORIGIN=http://localhost:5173
-```
-
-No subir el archivo `.env` a GitHub ni compartir credenciales.
-
-### Variables de entorno
-
-| Variable | Descripción | Valor predeterminado |
+| Variable | Uso | Predeterminado |
 |---|---|---|
-| `DB_URL` | URL JDBC de PostgreSQL | `jdbc:postgresql://localhost:5433/startup_crm_db` |
-| `DB_USERNAME` | Usuario de PostgreSQL | `startupcrm` |
-| `DB_PASSWORD` | Contraseña de conexión | Obligatoria |
-| `POSTGRES_DB` | Base de datos de Docker | `startup_crm_db` |
-| `POSTGRES_USER` | Usuario de Docker | `startupcrm` |
-| `POSTGRES_PASSWORD` | Contraseña de Docker | Configurar localmente |
-| `POSTGRES_PORT` | Puerto local publicado | `5433` |
-| `JWT_SECRET` | Secreto para firmar tokens JWT | Configurar localmente |
+| `DB_URL` | URL JDBC | `jdbc:postgresql://localhost:5433/startup_crm_db` |
+| `DB_USERNAME` | Usuario PostgreSQL | `startupcrm` |
+| `DB_PASSWORD` | Clave de PostgreSQL y Compose | Obligatoria |
+| `POSTGRES_DB` | Base en Compose | `startup_crm_db` |
+| `POSTGRES_USER` | Usuario en Compose | `startupcrm` |
+| `POSTGRES_PORT` | Puerto publicado | `5433` |
+| `JWT_SECRET` | Firma de tokens | Configurar localmente |
 | `JWT_ACCESS_TTL_MINUTES` | Duración del access token | `60` |
 | `JWT_REFRESH_TTL_DAYS` | Duración del refresh token | `30` |
-| `FRONTEND_ORIGIN` | Origen permitido por CORS | `http://localhost:5173` |
+| `FRONTEND_ORIGIN` | Orígenes CORS, separados por coma | `localhost:5173` y `127.0.0.1:5173` |
 
-**Importante:** Docker Compose lee automáticamente el archivo `.env`, pero Spring Boot no lo carga automáticamente. Las variables deben estar disponibles en la terminal donde se inicia la aplicación.
+Spring datasource y Hibernate fuerzan UTC, una zona válida para PostgreSQL. Surefire también fija UTC para que las pruebas no hereden una zona inválida del JVM del host.
 
-## PostgreSQL con Docker
+### PostgreSQL local
 
-Desde la raíz del repositorio:
+Desde la raíz:
 
 ```cmd
 docker compose up -d db
-```
-
-Comprobar el estado:
-
-```cmd
 docker compose ps
-```
-
-Consultar los registros:
-
-```cmd
 docker compose logs db
 ```
 
-La configuración utiliza PostgreSQL 18 y publica el puerto local `5433`, conectado al puerto `5432` del contenedor.
-
-Se utiliza un volumen persistente para conservar los datos de la base.
-
-Para detener los servicios:
+El puerto local `5433` se conecta al `5432` del contenedor. Compose utiliza un volumen persistente. Para detenerlo conservando los datos:
 
 ```cmd
 docker compose down
 ```
 
-No ejecutar `docker compose down -v` si se desea conservar la información almacenada.
+No ejecutar `docker compose down -v` si se deben conservar los datos.
 
-Si se modifica el puerto local, actualizar también `DB_URL`.
+### Ejecutar y probar
 
-## Ejecutar el backend
-
-Desde la raíz del repositorio, establecer las variables en CMD:
+En CMD, establecer las variables en la misma terminal donde se ejecutará Maven:
 
 ```cmd
 set "DB_URL=jdbc:postgresql://localhost:5433/startup_crm_db"
 set "DB_USERNAME=startupcrm"
-set "DB_PASSWORD=TU_CONTRASEÑA_LOCAL"
-set "JWT_SECRET=TU_SECRETO_LARGO_DE_AL_MENOS_32_CARACTERES"
-set "JWT_ACCESS_TTL_MINUTES=60"
-set "JWT_REFRESH_TTL_DAYS=30"
-set "FRONTEND_ORIGIN=http://localhost:5173"
-```
-
-Ingresar al directorio:
-
-```cmd
+set "DB_PASSWORD=TU_CLAVE_LOCAL"
+set "JWT_SECRET=TU_SECRETO_LOCAL_DE_AL_MENOS_32_CARACTERES"
 cd backend
-```
-
-Ejecutar las pruebas:
-
-```cmd
 mvnw.cmd clean test
 ```
 
-Iniciar la aplicación:
+Los tests de integración que inician Spring requieren PostgreSQL accesible, migraciones disponibles y datos de prueba configurados. No ejecutar contra una base con datos que no deban modificarse.
+
+Para iniciar:
 
 ```cmd
 mvnw.cmd spring-boot:run
 ```
 
-El servidor escucha en:
+Servidor: `http://localhost:8080`.
 
-`http://localhost:8080`
+## Endpoints de referencia
 
-Para detener la aplicación, presionar `Ctrl + C`.
+### Salud y documentación
 
-## Health Check
-
-La aplicación incluye un controlador de estado del servicio.
-
-Rutas disponibles:
-
-- `GET http://localhost:8080/health`
-- `GET http://localhost:8080/api/v1/health`
-
-## OpenAPI y Swagger UI
-
-Con el backend iniciado:
-
+- `GET /health`
+- `GET /api/v1/health`
 - Swagger UI: `http://localhost:8080/swagger-ui.html`
 - OpenAPI JSON: `http://localhost:8080/v3/api-docs`
-- OpenAPI YAML: `http://localhost:8080/v3/api-docs.yaml`
 
-La documentación permite consultar los esquemas y contratos publicados por la aplicación.
-
-La disponibilidad de operaciones de negocio depende de la implementación de sus controladores REST. Los DTOs existentes no implican por sí solos que las operaciones HTTP estén disponibles.
-
-## Modelo de datos
-
-El backend utiliza una arquitectura multi-tenant.
-
-Los registros comerciales pertenecen a una empresa identificada mediante `company_id`. Las operaciones deben respetar el contexto de empresa y evitar el acceso a información de otros tenants.
-
-### Entidades principales
-
-- `Company`: empresa o espacio de trabajo.
-- `User`: usuario del sistema.
-- `FunnelStage`: etapa del embudo comercial.
-- `Contact`: contacto comercial.
-- `Tag`: etiqueta de clasificación.
-
-### Roles de usuario
-
-- `ADMIN`: administrador de la empresa.
-- `AGENT`: agente comercial.
-
-### Tipos de contacto
-
-El enum `ContactType` contempla:
-
-- `LEAD`: contacto potencial.
-- `CUSTOMER`: cliente.
-
-La conversión de un lead a cliente debe conservar su historial y sus interacciones.
-
-## Autenticación JWT
-
-El backend incorpora autenticación mediante JSON Web Tokens (JWT).
-
-Endpoints disponibles:
+### Autenticación
 
 | Método | Ruta | Acceso |
 |---|---|---|
 | `POST` | `/api/v1/auth/login` | Público |
 | `GET` | `/api/v1/auth/me` | Bearer JWT |
-| `POST` | `/api/v1/auth/refresh` | Público con refresh token |
+| `POST` | `/api/v1/auth/refresh` | Refresh token |
 | `POST` | `/api/v1/auth/logout` | Bearer JWT |
 
-El contexto de empresa se obtiene de la identidad autenticada y no debe recibirse como un identificador confiable desde el cliente.
+Enviar el access token protegido mediante `Authorization: Bearer <token>`.
 
-Para acceder a endpoints protegidos se debe enviar el token de acceso mediante el encabezado:
+### Usuarios
 
-```http
-Authorization: Bearer TOKEN_DE_ACCESO
-```
-
-### Variables de autenticación
-
-- `JWT_SECRET`: secreto de al menos 32 caracteres.
-- `JWT_ACCESS_TTL_MINUTES`: duración del access token (60 por defecto).
-- `JWT_REFRESH_TTL_DAYS`: duración del refresh token (30 por defecto).
-- `FRONTEND_ORIGIN`: origen permitido por CORS.
-
-## Gestión de usuarios
-
-La gestión de usuarios está asociada al contexto de empresa.
-
-Solo los usuarios con rol `ADMIN` pueden administrar los usuarios de su empresa.
-
-### Endpoints
+`GET /api/v1/users/directory` está disponible para usuarios autenticados y limita sus resultados al `companyId` del principal. La administración de usuarios requiere rol `ADMIN`:
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| `GET` | `/api/v1/users?page=0&size=20&search=` | Listar y buscar usuarios |
+| `GET` | `/api/v1/users?page=0&size=20&search=` | Listar y buscar usuarios de la empresa |
 | `POST` | `/api/v1/users` | Crear usuario |
-| `PATCH` | `/api/v1/users/{id}` | Actualizar usuario |
-| `DELETE` | `/api/v1/users/{id}` | Desactivar usuario |
+| `PATCH` | `/api/v1/users/{id}` | Actualizar rol, nombre o estado |
+| `DELETE` | `/api/v1/users/{id}` | Desactivar, no borrar |
 
-La operación DELETE desactiva al usuario, no elimina físicamente el registro.
+No se puede desactivar ni degradar al último administrador activo de una empresa.
 
-### Crear usuario
+## Contactos, funnel y etiquetas
 
-Ejemplo de solicitud:
-
-```json
-{
-  "email": "agent@startupcrm.dev",
-  "fullName": "Sam Agente",
-  "password": "Agent123!",
-  "role": "AGENT"
-}
-```
-
-### Actualizar usuario
-
-Ejemplo de solicitud:
-
-```json
-{
-  "fullName": "Sam Agente",
-  "role": "AGENT",
-  "active": true
-}
-```
-
-### Respuesta de usuario
-
-`UserResponse` contempla:
-
-- `id`
-- `email`
-- `fullName`
-- `role`
-- `active`
-- `createdAt`
-- `updatedAt`
-
-### Reglas de negocio
-
-- El `company_id` se obtiene del token autenticado.
-- Un administrador solo puede gestionar usuarios de su empresa.
-- Los usuarios pertenecientes a otra empresa no deben quedar expuestos.
-- Un email duplicado dentro de la empresa genera un conflicto.
-- No se permite dejar una empresa sin un administrador activo.
-- La desactivación conserva el registro del usuario.
-
-## DTOs de contactos
-
-Los DTOs se encuentran en:
-
-`src/main/java/com/startupcrm/backend/contact/dto/`
-
-### ContactCreateRequest
-
-Representa los datos de entrada para crear un contacto.
-
-Campos principales:
-
-| Campo | Descripción |
+| Módulo | Rutas principales |
 |---|---|
-| `firstName` | Nombre del contacto |
-| `lastName` | Apellido |
-| `email` | Correo electrónico |
-| `phone` | Teléfono |
-| `company` | Empresa del contacto |
-| `notes` | Observaciones |
-| `type` | Tipo: `LEAD` o `CUSTOMER` |
-| `funnelStageId` | Identificador de la etapa comercial |
-| `tagIds` | Identificadores de etiquetas |
-| `assignedToUserId` | Usuario responsable |
+| Contactos | `GET/POST /api/v1/contacts`, `GET/PATCH/DELETE /api/v1/contacts/{id}`, `POST /api/v1/contacts/{id}/tags`, `DELETE /api/v1/contacts/{id}/tags/{tagId}` |
+| Funnel | `GET/POST /api/v1/funnel-stages`, `PATCH/DELETE /api/v1/funnel-stages/{id}` |
+| Etiquetas | `GET/POST /api/v1/tags`, `PATCH/DELETE /api/v1/tags/{id}` |
+| Exportación | `GET /api/v1/exports/contacts` |
 
-Ejemplo ilustrativo del contrato:
+El listado de contactos acepta filtros `q`, `type`, `stageId`, `tagId`, `assignedTo`, paginación y `sort`. El `companyId` se toma del principal autenticado. `stageId` es el nombre actual del campo y `funnelStageId` se acepta como alias JSON para clientes anteriores.
+
+Solicitud de creación ilustrativa:
 
 ```json
 {
-  "firstName": "Maria",
-  "lastName": "Lopez",
-  "email": "maria@example.com",
-  "phone": "+5491112345678",
+  "firstName": "Ana",
+  "lastName": "Pérez",
+  "email": "ana@example.com",
+  "phone": "+51987654321",
   "company": "Acme",
-  "notes": "Interesada en el producto",
+  "notes": "Interesada",
   "type": "LEAD",
-  "funnelStageId": 1,
-  "tagIds": [1, 2],
-  "assignedToUserId": 2
+  "stageId": 1,
+  "assignedToUserId": 2,
+  "tagIds": [1, 2]
 }
 ```
 
-### ContactUpdateRequest
+La etapa, las etiquetas y el usuario responsable se validan contra la empresa del usuario autenticado. La respuesta incluye nombre completo, estado comercial, asignación, etiquetas `{id,name}` y marcas de tiempo. El borrado de contactos es lógico; las asociaciones de etiquetas pueden añadirse de forma idempotente.
 
-Representa los datos modificables de un contacto.
+## Conversaciones, tareas y métricas
 
-Permite actualizar los campos contemplados por el DTO, respetando sus validaciones.
+- Conversaciones y mensajes: `/api/v1/conversations` y sus subrutas `/messages`.
+- Tareas: `/api/v1/tasks`; resumen en `/api/v1/tasks/summary`, finalización en `/{id}/complete`.
+- Recordatorios: `/api/v1/reminders/due` y `/api/v1/reminders/dispatch`.
+- Dashboard: `/api/v1/dashboard/summary`, `/funnel`, `/messages-series`, `/agents-performance` y `/export`.
+- Vistas guardadas: `/api/v1/saved-views`.
 
-### ContactResponse
+Los proveedores locales mock de WhatsApp y email solo simulan una respuesta aceptada; no realizan envíos externos.
 
-Representa los datos de salida del contacto.
+## Errores y contratos
 
-Incluye información como:
+`ApiExceptionHandler` centraliza respuestas RFC 7807. Se contemplan errores de validación/JSON inválido (`400`), falta o invalidez de autenticación (`401`), autorización (`403`), recurso fuera de alcance o inexistente (`404`) y conflictos de datos/reglas (`409`). Los errores de validación pueden incluir los campos que fallaron.
 
-- Identificador.
-- Nombre y apellido.
-- Correo electrónico.
-- Teléfono.
-- Empresa.
-- Observaciones.
-- Tipo de contacto.
-- Etapa comercial.
-- Estado comercial.
-- Usuario asignado.
-- Etiquetas.
+## Multi-tenancy y datos
 
-Los ejemplos describen contratos de datos Java y no garantizan la existencia de endpoints hasta que sus controladores estén implementados.
+Las operaciones de contactos, funnel, etiquetas, tareas y usuarios deben acotar las consultas por `companyId` obtenido de la identidad autenticada. Los IDs recibidos del cliente se vuelven a validar dentro de esa empresa; nunca conceden acceso por sí solos.
 
-## Manejo de errores
+Los contactos tienen tipo `LEAD` o `CUSTOMER`, una etapa asociada a `funnel_stage_id`, asignación opcional y relación con etiquetas. El DTO usa `stageId`; acepta `funnelStageId` como alias para solicitudes legadas. Las etiquetas se envían mediante `tagIds`.
 
-El backend incorpora un manejador global de excepciones mediante `ApiExceptionHandler`.
+Las migraciones Flyway se encuentran en `src/main/resources/db/migration/`. No editar una migración aplicada: agregar una nueva migración versionada. Hibernate valida el esquema con `spring.jpa.hibernate.ddl-auto=validate`.
 
-La estructura de respuesta contempla errores estandarizados mediante RFC 7807 y los componentes de respuesta correspondientes.
+En un perfil distinto de `prod`, el inicializador local puede crear una empresa de demostración, un administrador (`admin@startupcrm.dev` / `Admin123!`), un agente (`agent@startupcrm.dev` / `Agent123!`), etapas y etiquetas, si la base está vacía. Usar esas credenciales solo localmente y nunca en producción.
 
-Los errores contemplados incluyen:
+## Despliegue
 
-- `400 Bad Request`: errores de validación o JSON inválido.
-- `401 Unauthorized`: autenticación ausente o inválida.
-- `403 Forbidden`: permisos insuficientes.
-- `404 Not Found`: recurso no encontrado.
-- `409 Conflict`: conflictos con reglas de negocio o datos duplicados.
+El directorio incluye `Dockerfile` para construir el backend como imagen. El despliegue necesita definir por entorno `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` y `FRONTEND_ORIGIN`; Flyway aplica migraciones al iniciar. Mantener secretos en el gestor de variables del proveedor, no en la imagen ni en `.env` versionado. La configuración de hosting y sus costos deben validarse antes de elegir un proveedor.
 
-Los errores de validación pueden incluir detalles de los campos que produjeron el problema.
+## Estructura por módulos
 
-## Canales de comunicación
-
-El proyecto contempla una abstracción de proveedores para los canales:
-
-- `EMAIL`.
-- `WHATSAPP`.
-
-Los proveedores mock permiten simular respuestas locales sin realizar envíos reales de correos electrónicos ni mensajes de WhatsApp.
-
-Las integraciones externas se incorporarán según las necesidades y decisiones del equipo.
-
-## Migraciones con Flyway
-
-Las migraciones SQL se encuentran en:
-
-`src/main/resources/db/migration/`
-
-La migración inicial es:
-
-`V1__init_schema.sql`
-
-Flyway administra la evolución del esquema de PostgreSQL.
-
-Configuración de Hibernate:
-
-```properties
-spring.jpa.hibernate.ddl-auto=validate
-```
-
-Hibernate valida el esquema existente, pero no crea ni modifica tablas automáticamente.
-
-Reglas importantes:
-
-- No modificar migraciones que ya fueron aplicadas.
-- Crear una nueva migración para cada cambio de esquema.
-- Utilizar nombres secuenciales, por ejemplo `V2__nombre_del_cambio.sql`.
-- Revisar las migraciones antes de integrarlas en una rama compartida.
-
-No eliminar el volumen de PostgreSQL para resolver conflictos de código o migraciones sin revisar previamente el impacto sobre los datos locales.
-
-## Datos de desarrollo
-
-El proyecto incorpora un inicializador de datos locales.
-
-En entornos distintos de producción puede preparar:
-
-- Empresa de demostración.
-- Usuario administrador.
-- Usuario agente.
-- Etapas del embudo comercial.
-- Etiquetas de ejemplo.
-
-Credenciales de desarrollo informadas por la implementación:
-
-- Administrador: `admin@startupcrm.dev`
-- Agente: `agent@startupcrm.dev`
-
-Las credenciales de demostración deben utilizarse únicamente en entornos locales controlados. Nunca deben utilizarse en producción ni en entornos compartidos.
-
-## Pruebas
-
-Desde la carpeta `backend`:
-
-Ejecutar todas las pruebas:
-
-```cmd
-mvnw.cmd clean test
-```
-
-Generar el paquete sin ejecutar pruebas:
-
-```cmd
-mvnw.cmd -DskipTests package
-```
-
-Se recomienda ejecutar las pruebas con PostgreSQL disponible y las variables de conexión configuradas cuando se requiera validar la integración con la base de datos.
-
-## Estructura del backend
-
-```text
-backend/
-├── src/
-│   ├── main/
-│   │   ├── java/com/startupcrm/backend/
-│   │   │   ├── auth/
-│   │   │   ├── channel/
-│   │   │   ├── common/
-│   │   │   ├── company/
-│   │   │   ├── config/
-│   │   │   ├── contact/
-│   │   │   ├── conversation/
-│   │   │   ├── funnel/
-│   │   │   ├── metrics/
-│   │   │   ├── tag/
-│   │   │   ├── task/
-│   │   │   └── user/
-│   │   └── resources/
-│   │       ├── application.properties
-│   │       └── db/migration/
-│   └── test/
-├── .mvn/
-├── mvnw
-├── mvnw.cmd
-└── pom.xml
-```
-
-## Control de versiones
-
-El desarrollo se realiza mediante Git y GitHub.
-
-Buenas prácticas:
-
-- Mantener `main` como rama estable.
-- Utilizar la rama de integración acordada por el equipo.
-- Trabajar en ramas de funcionalidades.
-- Evitar cambios directos sobre `main`.
-- Crear Pull Requests para integrar modificaciones.
-- Revisar los cambios antes de aprobarlos.
-- Mantener las migraciones y los contratos del backend coordinados con el frontend.
-
-### Convención de commits
-
-Se recomienda utilizar Conventional Commits:
-
-| Prefijo | Uso |
-|---|---|
-| `feat` | Nueva funcionalidad |
-| `fix` | Corrección de errores |
-| `docs` | Documentación |
-| `refactor` | Refactorización |
-| `test` | Pruebas |
-| `chore` | Mantenimiento |
-
-Ejemplos:
-
-```text
-feat(backend): add contact management
-fix(auth): correct token validation
-docs: update backend setup instructions
-test(contact): add request validation tests
-```
-
-## Estado del backend
-
-La implementación se desarrolla de manera incremental.
-
-La fundación del MVP incorpora:
-
-- Configuración de Spring Boot y PostgreSQL.
-- Migraciones con Flyway.
-- Entidades base del modelo multi-tenant.
-- Entidades de empresa, usuario, contactos, etapas y etiquetas.
-- Inicialización de datos locales.
-- Configuración de manejo de errores.
-- DTOs y validaciones de contactos.
-- Controlador de estado del servicio.
-- Documentación OpenAPI y Swagger.
-- Autenticación y autorización mediante JWT.
-- Contexto de empresa asociado a la identidad autenticada.
-- Gestión de usuarios por empresa.
-
-Los módulos de funnel, tags, contactos, conversaciones, tareas y métricas deben continuar integrándose y validándose progresivamente según el plan adaptado del MVP.
-
-## Repositorio
-
-Proyecto:
-
-https://github.com/No-Country-simulation/s-1226-equipo-3
+El código de aplicación se organiza bajo `src/main/java/com/startupcrm/backend/`: `auth`, `company`, `contact`, `funnel`, `tag`, `task`, `conversation`, `dashboard`, `export`, `savedview`, `user`, `config` y `common`. Los tests están en `src/test/java`.

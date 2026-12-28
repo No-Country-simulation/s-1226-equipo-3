@@ -48,12 +48,12 @@ public class Contact extends BaseEntity {
     @Column(name = "company", length = 150)
     private String companyName;
 
-    @Column(columnDefinition = "TEXT")
+    @Column(columnDefinition = "text")
     private String notes;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "funnel_stage_id", nullable = false)
-    private FunnelStage funnelStage;
+    private FunnelStage stage;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "assigned_to_user_id")
@@ -62,9 +62,8 @@ public class Contact extends BaseEntity {
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "contact_tags",
-            joinColumns = @JoinColumn(name = "contact_id"),
-            inverseJoinColumns = @JoinColumn(name = "tag_id")
-    )
+            joinColumns = @JoinColumn(name = "contact_id", insertable = false, updatable = false),
+            inverseJoinColumns = @JoinColumn(name = "tag_id", insertable = false, updatable = false))
     private Set<Tag> tags = new HashSet<>();
 
     @Column(length = 40)
@@ -141,11 +140,19 @@ public class Contact extends BaseEntity {
     }
 
     public FunnelStage getFunnelStage() {
-        return funnelStage;
+        return stage;
     }
 
     public void setFunnelStage(FunnelStage funnelStage) {
-        this.funnelStage = funnelStage;
+        this.stage = funnelStage;
+    }
+
+    public FunnelStage getStage() {
+        return stage;
+    }
+
+    public void setStage(FunnelStage stage) {
+        this.stage = stage;
     }
 
     public User getAssignedTo() {
@@ -161,7 +168,7 @@ public class Contact extends BaseEntity {
     }
 
     public void setTags(Set<Tag> tags) {
-        this.tags = tags;
+        this.tags = tags == null ? new HashSet<>() : new HashSet<>(tags);
     }
 
     public String getSource() {

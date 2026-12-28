@@ -1,15 +1,14 @@
 package com.startupcrm.backend.contact.dto;
 
-import java.util.List;
-
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.startupcrm.backend.contact.ContactType;
-
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import java.util.List;
 
 @Schema(name = "ContactCreateRequest", description = "Datos validados para crear un contacto.")
 public record ContactCreateRequest(
@@ -33,11 +32,16 @@ public record ContactCreateRequest(
         @NotNull ContactType type,
 
         @Schema(description = "Identificador de la etapa del funnel.", example = "1")
-        @NotNull @Positive Long funnelStageId,
+        @JsonAlias("funnelStageId") @NotNull @Positive Long stageId,
 
         @Schema(description = "Identificador del usuario responsable.", example = "2")
         @Positive Long assignedToUserId,
 
         @Schema(description = "Identificadores de las etiquetas.")
         @Size(max = 50) List<@NotNull @Positive Long> tagIds) {
+
+    @Schema(hidden = true)
+    public Long funnelStageId() {
+        return stageId;
+    }
 }

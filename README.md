@@ -1,299 +1,105 @@
-
 # Startup CRM
 
-CRM SaaS multi-tenant orientado a startups y pequeños equipos comerciales. El objetivo es centralizar la gestión de contactos, oportunidades comerciales, conversaciones y tareas de seguimiento en una única plataforma.
+Startup CRM es un CRM SaaS multi-tenant para startups y equipos comerciales. Reúne contactos, oportunidades, conversaciones, tareas y métricas en una aplicación web con API REST.
 
-## Descripción del proyecto
+## Alcance del producto
 
-Startup CRM permite organizar la actividad comercial de una empresa, gestionar sus contactos y mantener un historial de las interacciones con clientes potenciales y clientes actuales.
+- Autenticación, empresas y membresías de usuarios.
+- Contactos tipo `LEAD` o `CUSTOMER`, etapas de funnel, etiquetas y asignación a integrantes.
+- Conversaciones, mensajes, tareas y recordatorios.
+- Dashboard, exportaciones y vistas guardadas.
+- Aislamiento de datos por empresa: el backend deriva el `companyId` del usuario autenticado y no confía en un identificador de tenant enviado libremente por el cliente.
 
-La aplicación está pensada para equipos comerciales que necesitan trabajar de manera colaborativa, organizar sus oportunidades y realizar un seguimiento de sus actividades.
+Facturación, contabilidad, inventario, ERP y acceso de clientes externos quedan fuera del alcance actual del MVP.
 
-El sistema utiliza una arquitectura cliente-servidor, con un frontend independiente y una API backend.
+## Requerimientos y planificación
 
-## Objetivos
+El brief del cliente incluye gestión de contactos y funnel, WhatsApp Cloud API, correo mediante SMTP o Brevo, registro de mensajes con etiquetas y plantillas, recordatorios, métricas comerciales y exportación CSV/PDF. El brief también solicita vistas/filtros guardados, prototipo funcional, documentación de endpoints y guía de instalación. El nivel de automatización, los estados definitivos y el alcance de la demo se mantienen sujetos a acuerdo del equipo.
 
-- Centralizar la información de contactos y clientes.
-- Gestionar oportunidades comerciales y etapas del embudo de ventas.
-- Registrar conversaciones e interacciones.
-- Organizar tareas y recordatorios de seguimiento.
-- Facilitar el trabajo colaborativo entre integrantes de una empresa.
-- Proporcionar métricas para visualizar la actividad comercial.
-- Mantener aislada la información de cada empresa mediante una arquitectura multi-tenant.
+La planificación de Semana 0 propone cuatro sprints entre el 14 de diciembre de 2026 y el 11 de enero de 2027. El planning, los hitos de demo y checkpoint, la disponibilidad del equipo y la arquitectura general son material preliminar; no constituyen aprobación colectiva. Consultar [02 — Estado y planning Sprint 1](docs/02_Status_y_Planning_Sprint_1.md) y [03 — Equipo, disponibilidad y participación](docs/03_Equipo_Disponibilidad_y_Participacion.md) para el detalle y sus asuntos abiertos.
 
-## Alcance del MVP
+Las alternativas de despliegue analizadas incluyen Render, Vercel, Cloudflare y datos en Supabase/Neon. Los criterios propuestos son costo objetivo cero, HTTPS, ausencia de cobros automáticos, simplicidad operativa y soporte de webhooks/procesos asíncronos. Ninguna alternativa se considera elegida hasta validar límites, costos de integraciones y controles multi-tenant.
 
-### Funcionalidades principales
-
-- Autenticación y gestión de usuarios.
-- Gestión de empresas y miembros.
-- Administración de contactos.
-- Clasificación de contactos como LEAD o CUSTOMER.
-- Gestión de etapas del embudo comercial.
-- Asignación de contactos a integrantes del equipo.
-- Etiquetas para organizar contactos.
-- Registro de conversaciones y mensajes.
-- Gestión de tareas y seguimientos.
-- Vistas y filtros guardados.
-- Dashboard con métricas comerciales.
-- Exportación de información en CSV y PDF.
-
-### Fuera del alcance del MVP
-
-- Facturación y suscripciones.
-- Contabilidad.
-- Gestión de inventario.
-- ERP.
-- Acceso directo al CRM para clientes externos.
-
-## Arquitectura general
-
-El proyecto utiliza una arquitectura separada por responsabilidades:
-
-- **Frontend:** interfaz de usuario y comunicación con la API.
-- **Backend:** lógica de negocio, autenticación, autorización y acceso a datos.
-- **Base de datos:** almacenamiento persistente de la información.
-
-### Tecnologías
+## Arquitectura y tecnologías
 
 | Componente | Tecnología |
 |---|---|
-| Backend | Java 21 |
-| Framework backend | Spring Boot |
-| Persistencia | Spring Data JPA / Hibernate |
-| Seguridad | Spring Security |
-| Autenticación | JWT |
-| Base de datos | PostgreSQL |
-| Migraciones | Flyway |
-| API | REST |
-| Documentación API | Springdoc / Swagger |
-| Frontend | React |
-| Herramientas frontend | Vite |
-| Contenedores | Docker |
-| Control de versiones | Git / GitHub |
+| Backend | Java 21, Spring Boot 4.2, Spring MVC |
+| Seguridad | Spring Security, JWT, roles `ADMIN` y `AGENT`, BCrypt |
+| Persistencia | Spring Data JPA / Hibernate, PostgreSQL 18, Flyway |
+| API | REST, Jakarta Validation, OpenAPI / Swagger |
+| Frontend | React, Vite |
+| Entorno local | Docker Compose, Maven Wrapper |
 
-## Estructura del repositorio
+El repositorio separa el frontend y el backend. El backend contiene módulos de autenticación, empresas, contactos, funnel, etiquetas, conversaciones, tareas, dashboard, exportación y vistas guardadas.
+
+## Estructura
 
 ```text
 s-1226-equipo-3/
-│
 ├── backend/
-│   ├── src/
-│   │   ├── main/
-│   │   │   ├── java/
-│   │   │   │   └── com/startupcrm/backend/
-│   │   │   │       ├── channel/
-│   │   │   │       ├── common/
-│   │   │   │       ├── company/
-│   │   │   │       ├── config/
-│   │   │   │       ├── contact/
-│   │   │   │       ├── conversation/
-│   │   │   │       ├── funnel/
-│   │   │   │       ├── metrics/
-│   │   │   │       ├── tag/
-│   │   │   │       ├── task/
-│   │   │   │       └── user/
-│   │   │   └── resources/
-│   │   │       ├── db/migration/
-│   │   │       └── application.properties
-│   │   └── test/
-│   │
+│   ├── src/main/java/com/startupcrm/backend/
+│   ├── src/main/resources/db/migration/
+│   └── src/test/
 ├── frontend/
-│   └── Aplicación React
-│
+├── docs/
 ├── docker-compose.yml
 ├── .env.example
 └── README.md
 ```
 
-La estructura puede ampliarse a medida que se incorporen nuevas funcionalidades.
+La documentación específica del backend está en [backend/README.md](backend/README.md).
 
-## Modelo multi-tenant
-
-Startup CRM está diseñado para permitir que distintas empresas utilicen la misma aplicación sin compartir sus datos comerciales.
-
-Los registros pertenecientes a una empresa deben estar asociados a su correspondiente `company_id`.
-
-La aplicación debe verificar el contexto de empresa del usuario autenticado antes de permitir operaciones sobre los recursos.
-
-La identificación de la empresa no debe depender de un identificador enviado libremente por el frontend.
-
-### Entidades principales
-
-- **Company:** empresa o espacio de trabajo.
-- **User:** usuario del sistema.
-- **Contact:** contacto comercial.
-- **FunnelStage:** etapa del embudo de ventas.
-- **Tag:** etiqueta de clasificación.
-- **Conversation:** conversación.
-- **Message:** mensaje.
-- **Task:** tarea de seguimiento.
-- **SavedView:** vista o filtro guardado.
-
-### Tipos de contacto
-
-- `LEAD`: contacto potencial.
-- `CUSTOMER`: cliente.
-
-La conversión de un lead a cliente debe conservar el historial y las interacciones existentes.
-
-## Requisitos para el entorno local
-
-Antes de comenzar, instalar:
+## Requisitos para desarrollo local
 
 - JDK 21.
-- Docker Desktop.
+- Docker Desktop / Docker Compose para PostgreSQL local.
+- Node.js y npm para el frontend.
 - Git.
-- Maven o utilizar el Maven Wrapper del proyecto.
-- Node.js y npm para trabajar con el frontend.
-- Visual Studio Code o IntelliJ IDEA.
 
-## Configuración de variables de entorno
+Maven se ejecuta mediante el wrapper incluido; no es necesario instalar Maven globalmente.
 
-El archivo `.env.example` contiene las variables de referencia para configurar el entorno local.
+### 1. Configurar el entorno
 
-Desde la raíz del repositorio, crear el archivo `.env`:
+Desde la raíz, crear `.env` y sustituir los valores de ejemplo por credenciales locales:
 
 ```cmd
 copy .env.example .env
 ```
 
-Editar `.env` y configurar una contraseña local propia.
+`DB_PASSWORD` es utilizado por Docker Compose y por Spring Boot. No subir `.env` ni compartir sus credenciales. Docker Compose lee `.env`; Spring Boot no lo carga automáticamente.
 
-Ejemplo:
-
-```env
-POSTGRES_DB=startup_crm_db
-POSTGRES_USER=startupcrm
-POSTGRES_PASSWORD=TU_CONTRASEÑA_LOCAL
-POSTGRES_PORT=5433
-
-DB_URL=jdbc:postgresql://localhost:5433/startup_crm_db
-DB_USERNAME=startupcrm
-DB_PASSWORD=TU_CONTRASEÑA_LOCAL
-```
-
-No subir el archivo `.env` a GitHub. No compartir credenciales ni contraseñas.
-
-**Importante:** Docker Compose utiliza las variables de su archivo `.env`. Spring Boot no carga automáticamente ese archivo. Las variables `DB_URL`, `DB_USERNAME` y `DB_PASSWORD` deben estar disponibles en el entorno donde se ejecuta el backend.
-
-## Base de datos PostgreSQL
-
-El proyecto utiliza PostgreSQL ejecutado mediante Docker Compose.
-
-Desde la raíz del repositorio:
+### 2. Iniciar PostgreSQL
 
 ```cmd
 docker compose up -d db
-```
-
-Comprobar el estado de los contenedores:
-
-```cmd
 docker compose ps
 ```
 
-Consultar los registros:
-
-```cmd
-docker compose logs db
-```
-
-La configuración local utiliza el puerto `5433` del equipo para conectarse al puerto `5432` del contenedor.
-
-La base de datos utiliza un volumen persistente para conservar los datos.
-
-Para detener los servicios:
+La configuración local publica PostgreSQL 18 en el puerto `5433` (puerto `5432` del contenedor) y conserva sus datos en un volumen persistente. Para detenerlo sin borrar datos:
 
 ```cmd
 docker compose down
 ```
 
-No utilizar `docker compose down -v` si se desea conservar la información de la base de datos.
+No usar `docker compose down -v` salvo que se quiera borrar intencionalmente el volumen y los datos.
 
-## Configuración del backend
+### 3. Ejecutar backend
 
-El backend está desarrollado con Java 21 y Spring Boot.
-
-### Variables de conexión
-
-Desde la raíz del repositorio, abrir CMD y establecer las variables:
+Spring necesita `DB_URL`, `DB_USERNAME` y `DB_PASSWORD` en el entorno de la terminal. Desde CMD, si no se cargaron en la sesión:
 
 ```cmd
 set "DB_URL=jdbc:postgresql://localhost:5433/startup_crm_db"
 set "DB_USERNAME=startupcrm"
-set "DB_PASSWORD=TU_CONTRASEÑA_LOCAL"
-```
-
-Ingresar al directorio:
-
-```cmd
+set "DB_PASSWORD=TU_CLAVE_LOCAL"
 cd backend
-```
-
-### Ejecutar las pruebas
-
-```cmd
 mvnw.cmd clean test
-```
-
-### Iniciar el backend
-
-```cmd
 mvnw.cmd spring-boot:run
 ```
 
-La aplicación escucha en:
+La aplicación escucha en `http://localhost:8080`. Las pruebas de integración que inician el contexto requieren la base PostgreSQL configurada y disponible; consultar [backend/README.md](backend/README.md).
 
-`http://localhost:8080`
-
-Para detenerla, presionar `Ctrl + C`.
-
-### Documentación de la API
-
-Swagger UI:
-
-`http://localhost:8080/swagger-ui.html`
-
-Documentación OpenAPI:
-
-`http://localhost:8080/v3/api-docs`
-
-La disponibilidad de los endpoints depende de la implementación y configuración actual del backend.
-
-## Migraciones de base de datos
-
-El proyecto utiliza Flyway para administrar las migraciones del esquema de PostgreSQL.
-
-Las migraciones se encuentran en:
-
-```text
-backend/src/main/resources/db/migration/
-```
-
-Convención de nombres:
-
-```text
-V1__init_schema.sql
-V2__nombre_de_la_migracion.sql
-V3__nombre_de_la_migracion.sql
-```
-
-Cada migración aplicada debe mantenerse versionada y no debe modificarse posteriormente en una base de datos compartida o donde ya haya sido ejecutada.
-
-Para incorporar cambios al esquema, crear una nueva migración.
-
-Hibernate utiliza validación del esquema mediante:
-
-```properties
-spring.jpa.hibernate.ddl-auto=validate
-```
-
-## Configuración del frontend
-
-El frontend está desarrollado con React y Vite.
-
-Desde una terminal:
+### 4. Ejecutar frontend
 
 ```cmd
 cd frontend
@@ -301,153 +107,43 @@ npm install
 npm run dev
 ```
 
-Vite informa la dirección local donde queda disponible la aplicación.
-
-Para generar una compilación de producción:
-
-```cmd
-npm run build
-```
+Para validar la compilación de producción: `npm run build`.
 
 ## API y seguridad
 
-El backend expone servicios REST para que el frontend pueda interactuar con los recursos del CRM.
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+- Health: `http://localhost:8080/health` y `http://localhost:8080/api/v1/health`
 
-La arquitectura contempla:
+Los endpoints protegidos usan `Authorization: Bearer <access-token>`. Las operaciones de negocio deben aplicar autorización por rol y filtrar datos mediante el `companyId` del principal autenticado. La interfaz no es una frontera de seguridad.
 
-- Autenticación de usuarios.
-- Autorización según roles.
-- Protección de endpoints.
-- Tokens JWT.
-- Validación de datos de entrada.
-- Manejo centralizado de errores.
-- Aislamiento de datos por empresa.
+## Base de datos y migraciones
 
-Los permisos y las operaciones deben validarse en el backend. No se debe confiar únicamente en las restricciones de la interfaz.
+Flyway administra el esquema en `backend/src/main/resources/db/migration/`. Las migraciones ya aplicadas no deben editarse; incorporar cambios en una migración nueva. Hibernate valida el esquema (`spring.jpa.hibernate.ddl-auto=validate`). La configuración JDBC e Hibernate utiliza UTC.
 
-## Trabajo colaborativo y Git
+## Documentación de producto y planificación
 
-El repositorio utiliza GitHub para el control de versiones y la colaboración.
+El cronograma y las alternativas tecnológicas que siguen son material de planificación; no implican aprobación colectiva ni reemplazan el alcance funcional.
 
-### Criterios de trabajo
-
-- Mantener `main` como rama estable.
-- Utilizar `develop` como rama de integración.
-- Trabajar en ramas específicas para cada funcionalidad.
-- Evitar realizar cambios directamente sobre `main`.
-- Compartir los cambios mediante Pull Requests.
-- Revisar los cambios antes de integrarlos.
-- Mantener actualizadas las ramas de trabajo.
-
-Los nombres de las ramas de trabajo deben coordinarse con el equipo para evitar divergencias.
-
-### Flujo de trabajo recomendado
-
-Actualizar la rama de integración:
-
-```cmd
-git checkout develop
-git pull origin develop
-```
-
-Crear una rama para una nueva funcionalidad:
-
-```cmd
-git checkout -b feature/nombre-funcionalidad
-```
-
-Revisar los cambios:
-
-```cmd
-git status
-```
-
-Agregar los archivos:
-
-```cmd
-git add .
-```
-
-Crear un commit:
-
-```cmd
-git commit -m "feat: descripcion del cambio"
-```
-
-Publicar la rama:
-
-```cmd
-git push -u origin feature/nombre-funcionalidad
-```
-
-Luego, crear un Pull Request hacia la rama de integración acordada por el equipo.
-
-### Convenciones de commits
-
-Se recomienda utilizar Conventional Commits:
-
-- `feat`: nueva funcionalidad.
-- `fix`: corrección de errores.
-- `docs`: documentación.
-- `refactor`: refactorización.
-- `test`: pruebas.
-- `chore`: tareas de mantenimiento.
-
-Ejemplos:
-
-```text
-feat(backend): add contact management
-fix(auth): correct token validation
-docs: update backend setup instructions
-test(contact): add request validation tests
-```
-
-## Metodología de trabajo
-
-El desarrollo se organiza mediante una metodología ágil, con trabajo colaborativo y entregas incrementales.
-
-Se utilizan:
-
-- Sprints.
-- Reuniones de seguimiento.
-- Discord para la comunicación del equipo.
-- GitHub para el seguimiento del código.
-- Pull Requests para revisar e integrar cambios.
-
-### Planificación
-
-| Sprint | Período |
+| Documento | Contenido |
 |---|---|
-| Sprint 1 | 14 al 20 de diciembre |
-| Sprint 2 | 21 al 27 de diciembre |
-| Sprint 3 | 28 de diciembre al 3 de enero |
-| Sprint 4 | 4 al 11 de enero |
+| [Startup CRM.pdf](docs/Startup%20CRM.pdf) | Requerimiento del cliente y alcance solicitado. |
+| [01 — Definición del producto](docs/01_Definicion_Producto.md) | Problema, solución, actores, flujos y reglas multi-tenant. |
+| [02 — Estado y planning Sprint 1](docs/02_Status_y_Planning_Sprint_1.md) | Estado operativo, alternativas, riesgos y asuntos pendientes. |
+| [03 — Equipo, disponibilidad y participación](docs/03_Equipo_Disponibilidad_y_Participacion.md) | Perfiles y coordinación preliminar. |
+| [04 — Plan de implementación MVP](docs/04_Plan_Implementacion_MVP.md) | Arquitectura, modelo, endpoints, backlog, pruebas y riesgos. |
+| [Minuta 01](docs/Minuta_01_Startup_CRM_2026-12-10.md) y [Minuta 02](docs/Minuta_02_Startup_CRM_2026-12-11.md) | Acuerdos y propuestas de Semana 0. |
 
-Las tareas y prioridades pueden ajustarse de acuerdo con los avances y acuerdos del equipo.
+El plan preliminar incluye cuatro sprints entre el 14 de diciembre de 2026 y el 11 de enero de 2027. La planificación y las opciones de despliegue (Render, Vercel, Cloudflare y Supabase/Neon) son propuestas sujetas a validar costos, cuotas, HTTPS, webhooks, seguridad y aislamiento multiempresa.
 
-## Buenas prácticas
+### Material visual
 
-- No subir archivos `.env`.
-- No compartir contraseñas ni tokens.
-- No modificar migraciones que ya fueron aplicadas.
-- Validar los datos recibidos por la API.
-- Mantener el aislamiento multi-tenant.
-- Evitar consultas que expongan datos de otras empresas.
-- Escribir pruebas para las funcionalidades nuevas.
-- Mantener actualizada la documentación.
-- Revisar los cambios antes de abrir un Pull Request.
-- No integrar código sin comprobar su compatibilidad con el resto del proyecto.
+- [Infografía de definición del producto](docs/Startup%20CRM%20Dashboard%20Infographic.png)
+- [Modelo multiempresa](docs/Modelo%20multiempresa%20de%20Startup%20CRM.png)
+- [Flujo de funcionamiento](docs/Startup%20CRM_%20Flujo%20de%20funcionamiento.png)
 
-## Repositorio
+## Colaboración
 
-Proyecto:
+El equipo utiliza GitHub, ramas de trabajo, Pull Requests, revisión y pruebas antes de integrar cambios. `main` es la rama estable y `develop` la rama de integración descrita por el flujo del proyecto; coordinar nombres y destino de ramas con el equipo antes de iniciar trabajo.
 
-https://github.com/No-Country-simulation/s-1226-equipo-3
-
-## Estado del proyecto
-
-Startup CRM se encuentra en desarrollo dentro de la simulación de No Country.
-
-La implementación se realiza de manera incremental, integrando el backend y el frontend mediante una API REST y una base de datos PostgreSQL.
-
-Este documento funciona como guía general para configurar el entorno, comprender la arquitectura y colaborar en el desarrollo.
+Se recomienda Conventional Commits (`feat`, `fix`, `docs`, `refactor`, `test`, `chore`). Mantener actualizada la documentación y no modificar migraciones ya ejecutadas.

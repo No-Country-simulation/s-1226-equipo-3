@@ -16,8 +16,9 @@ class OpenApiConfigurationTest {
 
 		assertThat(openApi.getInfo().getTitle()).isEqualTo("Startup CRM API");
 		assertThat(openApi.getInfo().getVersion()).isEqualTo("v1");
+		assertThat(openApi.getComponents().getSecuritySchemes()).containsKey("bearerAuth");
 		assertThat(openApi.getComponents().getSchemas())
-				.containsKeys("ContactCreateRequest", "ContactUpdateRequest", "ContactResponse", "ApiErrorResponse");
+				.containsKeys("ContactCreateRequest", "ContactUpdateRequest", "ContactResponse", "ProblemResponse");
 		assertThat(openApi.getComponents().getExamples())
 				.containsKeys(
 						"ContactCreateRequestExample",
@@ -25,14 +26,14 @@ class OpenApiConfigurationTest {
 						"ValidationErrorExample",
 						"NotFoundErrorExample");
 		Schema<?> createRequest = openApi.getComponents().getSchemas().get("ContactCreateRequest");
-		assertThat(createRequest.getRequired()).contains("fullName", "type", "funnelStageId");
-		assertThat(((Schema<?>) createRequest.getProperties().get("fullName")).getMinLength()).isEqualTo(1);
-		assertThat(((Schema<?>) createRequest.getProperties().get("fullName")).getMaxLength()).isEqualTo(150);
-		assertThat(((Schema<?>) createRequest.getProperties().get("funnelStageId")).getMinimum()).hasToString("1");
+		assertThat(createRequest.getRequired()).contains("firstName", "type", "stageId");
+		assertThat(((Schema<?>) createRequest.getProperties().get("firstName")).getMinLength()).isEqualTo(1);
+		assertThat(((Schema<?>) createRequest.getProperties().get("firstName")).getMaxLength()).isEqualTo(80);
+		assertThat(((Schema<?>) createRequest.getProperties().get("stageId")).getMinimum()).hasToString("1");
 
 		OpenAPI generatedDocument = new OpenAPI().components(new Components());
 		new OpenApiConfiguration().contactContractSchemasCustomizer().customise(generatedDocument);
 		assertThat(generatedDocument.getComponents().getSchemas())
-				.containsKeys("ContactCreateRequest", "ContactUpdateRequest", "ContactResponse", "ApiErrorResponse");
+				.containsKeys("ContactCreateRequest", "ContactUpdateRequest", "ContactResponse", "ProblemResponse");
 	}
 }

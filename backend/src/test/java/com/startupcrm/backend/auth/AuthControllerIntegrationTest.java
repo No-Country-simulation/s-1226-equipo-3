@@ -3,6 +3,7 @@ package com.startupcrm.backend.auth;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.emptyString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -28,6 +29,21 @@ class AuthControllerIntegrationTest {
 
 	@Autowired
 	private MockMvc mockMvc;
+
+	@Test
+	void localFrontendOriginsPassCorsPreflight() throws Exception {
+		mockMvc.perform(options("/api/v1/auth/login")
+						.header(HttpHeaders.ORIGIN, "http://127.0.0.1:5173")
+						.header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+						.header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "content-type"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(""))
+				.andExpect(result -> {
+					if (!"http://127.0.0.1:5173".equals(result.getResponse().getHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN))) {
+						throw new AssertionError("127.0.0.1 CORS origin not allowed");
+					}
+				});
+	}
 
 	@Test
 	void loginReturnsTokensUserAndCompany() throws Exception {
