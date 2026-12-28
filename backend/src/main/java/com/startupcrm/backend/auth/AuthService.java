@@ -77,9 +77,12 @@ public class AuthService {
 			throw new BadCredentialsException("Invalid refresh token");
 		}
 
-		User user = users.findById(jwtService.getUserId(claims))
+		User user = users.findWithCompanyById(jwtService.getUserId(claims))
 				.filter(User::isActive)
 				.orElseThrow(() -> new BadCredentialsException("Invalid refresh token"));
+		if (!user.getCompany().getId().equals(jwtService.getCompanyId(claims))) {
+			throw new BadCredentialsException("Invalid refresh token");
+		}
 
 		String accessToken = jwtService.generateAccessToken(
 				user.getId(), jwtService.getCompanyId(claims), user.getRole());

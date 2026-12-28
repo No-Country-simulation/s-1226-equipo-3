@@ -53,8 +53,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 			}
 
 			Long userId = jwtService.getUserId(claims);
-			users.findById(userId)
+			users.findWithCompanyById(userId)
 					.filter(User::isActive)
+					.filter(user -> user.getCompany().getId().equals(jwtService.getCompanyId(claims)))
 					.ifPresent(user -> authenticate(request, user, claims));
 		} catch (JwtException | IllegalArgumentException exception) {
 			SecurityContextHolder.clearContext();

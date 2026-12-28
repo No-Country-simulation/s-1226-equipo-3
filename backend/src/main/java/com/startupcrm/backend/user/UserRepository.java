@@ -13,6 +13,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
 	@Query("select u from User u join fetch u.company where lower(u.email) = lower(:email)")
 	Optional<User> findWithCompanyByEmail(@Param("email") String email);
 
+	@Query("select u from User u join fetch u.company where u.id = :id")
+	Optional<User> findWithCompanyById(@Param("id") Long id);
+
 	boolean existsByEmailIgnoreCase(String email);
 
 	Optional<User> findByIdAndCompanyId(Long id, Long companyId);

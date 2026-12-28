@@ -29,6 +29,9 @@ class SavedViewControllerIntegrationTest extends ApiIntegrationTestBase {
 		mockMvc.perform(get("/api/v1/saved-views?module=CONTACTS")
 						.header(HttpHeaders.AUTHORIZATION, admin))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$[0].name").value("Leads calientes"));
+				.andExpect(jsonPath("$[0].name").value("Leads calientes"))
+				.andExpect(jsonPath("$[0].filters.type").value("LEAD"))
+				.andExpect(jsonPath("$[0].filters.stageId").value(2))
+				.andExpect(jsonPath("$[0].filters.tagId").value(1));
 	}
 }
