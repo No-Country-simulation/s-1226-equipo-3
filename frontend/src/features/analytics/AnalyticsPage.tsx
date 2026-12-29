@@ -46,7 +46,7 @@ function useDashboardQuery<T>(load: () => Promise<T>) {
 
 export function AnalyticsPage() {
   const { currentUser, currentOrganization } = useTenantAuth();
-  const [error, setError] = useState('');
+  const [exportError, setExportError] = useState('');
   const [period, setPeriod] = useState(7);
   const [agentId, setAgentId] = useState<number | null>(null);
   const [channel, setChannel] = useState<string>('');
@@ -72,13 +72,18 @@ export function AnalyticsPage() {
 
   const { data: series = [], error: seriesError } = useDashboardQuery(loadSeries);
   const { data: agents = [], error: agentsError } = useDashboardQuery(loadAgents);
-  const alertMessage = error || summaryError || funnelError || usersError || seriesError || agentsError;
+  const alertMessage = exportError || summaryError || funnelError || usersError || seriesError || agentsError;
 
   const handleExport = async () => {
+    setExportError('');
     try {
       await dashboardExport('csv');
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'No se pudo exportar el reporte');
+      if (exception instanceof TypeError) {
+        setExportError('No se pudo descargar el reporte. Revisá la conexión e intentá de nuevo.');
+      } else {
+        setExportError(exception instanceof Error ? exception.message : 'No se pudo exportar el reporte');
+      }
     }
   };
 
