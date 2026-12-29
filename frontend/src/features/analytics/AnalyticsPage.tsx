@@ -5,7 +5,7 @@ import {
   Filter,
   User,
 } from 'lucide-react';
-import { useEffect, useState, useCallback } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTenantAuth } from '../../app/TenantAuthProvider';
 import { PageHeader } from '../../shared/components/PageHeader';
 import {
@@ -14,12 +14,8 @@ import {
   dashboardMessagesSeries,
   dashboardAgentsPerformance,
   dashboardExport,
-  type DashboardSummary,
-  type FunnelCount,
-  type MessagesSeriesPoint,
-  type AgentPerformanceRow,
 } from '../../shared/api/dashboard';
-import { listUserDirectory, type UserDirectoryResponse } from '../../shared/api/users';
+import { listUserDirectory } from '../../shared/api/users';
 
 const PERIOD_OPTIONS = [
   { label: 'Últimos 7 días', days: 7 },
@@ -27,42 +23,56 @@ const PERIOD_OPTIONS = [
   { label: 'Últimos 90 días', days: 90 },
 ];
 
+function useDashboardQuery<T>(load: () => Promise<T>) {
+  const [result, setResult] = useState<{ data?: T; error?: string }>({});
+
+  useEffect(() => {
+    let active = true;
+    load()
+      .then((data) => {
+        if (active) setResult({ data });
+      })
+      .catch((exception) => {
+        if (active) {
+          setResult({ error: exception instanceof Error ? exception.message : 'No se pudieron cargar las métricas' });
+        }
+      });
+
+    return () => { active = false; };
+  }, [load]);
+
+  return result;
+}
+
 export function AnalyticsPage() {
   const { currentUser, currentOrganization } = useTenantAuth();
-  const [summary, setSummary] = useState<DashboardSummary | null>(null);
-  const [funnel, setFunnel] = useState<FunnelCount[]>([]);
-  const [series, setSeries] = useState<MessagesSeriesPoint[]>([]);
-  const [agents, setAgents] = useState<AgentPerformanceRow[]>([]);
-  const [users, setUsers] = useState<UserDirectoryResponse[]>([]);
   const [error, setError] = useState('');
   const [period, setPeriod] = useState(7);
   const [agentId, setAgentId] = useState<number | null>(null);
   const [channel, setChannel] = useState<string>('');
 
-  const now = new Date();
-  const from = new Date(now.getTime() - period * 24 * 60 * 60 * 1000).toISOString();
-  const to = now.toISOString();
+  const { from, to } = useMemo(() => {
+    const now = new Date();
+    return {
+      from: new Date(now.getTime() - period * 24 * 60 * 60 * 1000).toISOString(),
+      to: now.toISOString(),
+    };
+  }, [period]);
 
-  const reload = useCallback(() => {
-    Promise.all([
-      dashboardSummary(),
-      dashboardFunnel(),
-      dashboardMessagesSeries({ from, to, agentId: agentId ?? undefined, channel: channel || undefined }),
-      dashboardAgentsPerformance({ from, to, channel: channel || undefined }),
-      listUserDirectory(),
-    ])
-      .then(([summaryData, funnelData, seriesData, agentsData, usersData]) => {
-        setSummary(summaryData);
-        setFunnel(funnelData);
-        setSeries(seriesData);
-        setAgents(agentsData);
-        setUsers(usersData);
-        setError('');
-      })
-      .catch((exception) => setError(exception instanceof Error ? exception.message : 'No se pudieron cargar las métricas'));
-  }, [from, to, agentId, channel]);
+  const { data: summary, error: summaryError } = useDashboardQuery(dashboardSummary);
+  const { data: funnel = [], error: funnelError } = useDashboardQuery(dashboardFunnel);
+  const { data: users = [], error: usersError } = useDashboardQuery(listUserDirectory);
 
-  useEffect(() => { reload(); }, [reload]);
+  const loadSeries = useCallback(() => dashboardMessagesSeries({
+    from, to, agentId: agentId ?? undefined, channel: channel || undefined,
+  }), [from, to, agentId, channel]);
+  const loadAgents = useCallback(() => dashboardAgentsPerformance({
+    from, to, channel: channel || undefined,
+  }), [from, to, channel]);
+
+  const { data: series = [], error: seriesError } = useDashboardQuery(loadSeries);
+  const { data: agents = [], error: agentsError } = useDashboardQuery(loadAgents);
+  const alertMessage = error || summaryError || funnelError || usersError || seriesError || agentsError;
 
   const handleExport = async () => {
     try {
@@ -105,7 +115,7 @@ export function AnalyticsPage() {
           </div>
         }
       />
-      {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {alertMessage && <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{alertMessage}</p>}
 
       {/* Filtros */}
       <div className="mb-4 flex flex-wrap gap-3 items-center border-b border-slate-100 pb-4">
