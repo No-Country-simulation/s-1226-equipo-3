@@ -35,6 +35,7 @@ export function AnalyticsPage() {
   const [agents, setAgents] = useState<AgentPerformanceRow[]>([]);
   const [users, setUsers] = useState<UserDirectoryResponse[]>([]);
   const [error, setError] = useState('');
+  const [exportError, setExportError] = useState('');
   const [period, setPeriod] = useState(7);
   const [agentId, setAgentId] = useState<number | null>(null);
   const [channel, setChannel] = useState<string>('');
@@ -65,10 +66,15 @@ export function AnalyticsPage() {
   useEffect(() => { reload(); }, [reload]);
 
   const handleExport = async () => {
+    setExportError('');
     try {
       await dashboardExport('csv');
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'No se pudo exportar el reporte');
+      if (exception instanceof TypeError) {
+        setExportError('No se pudo descargar el reporte. Revisá la conexión e intentá de nuevo.');
+      } else {
+        setExportError(exception instanceof Error ? exception.message : 'No se pudo exportar el reporte');
+      }
     }
   };
 
@@ -105,7 +111,7 @@ export function AnalyticsPage() {
           </div>
         }
       />
-      {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {(exportError || error) && <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{exportError || error}</p>}
 
       {/* Filtros */}
       <div className="mb-4 flex flex-wrap gap-3 items-center border-b border-slate-100 pb-4">

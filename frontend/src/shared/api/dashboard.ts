@@ -66,12 +66,20 @@ export function dashboardAgentsPerformance(filters: DashboardFilters = {}) {
 }
 
 export async function dashboardExport(format = 'csv') {
+  const base = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
   const token = getAccessToken();
   const headers = new Headers();
   if (token) headers.set('Authorization', `Bearer ${token}`);
-  const response = await fetch(`/api/v1/dashboard/export?format=${format}`, { method: 'GET', headers });
+  const response = await fetch(`${base}/api/v1/dashboard/export?format=${encodeURIComponent(format)}`, { headers });
+  if (response.status === 401) {
+    window.dispatchEvent(new CustomEvent('startup-crm:unauthorized'));
+  }
   if (!response.ok) {
-    throw new Error('No se pudo exportar el reporte');
+    throw new Error(`No se pudo exportar el reporte (HTTP ${response.status})`);
+  }
+  const contentType = response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase();
+  if (contentType !== 'text/csv') {
+    throw new Error('El servidor no devolvió un archivo CSV válido');
   }
   const blob = await response.blob();
   const url = window.URL.createObjectURL(blob);
