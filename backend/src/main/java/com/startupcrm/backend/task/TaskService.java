@@ -153,6 +153,10 @@ public class TaskService {
 			task.setStatus(request.status());
 			if (request.status() == TaskStatus.PENDING) {
 				task.setCompletedAt(null);
+			} else if (request.status() == TaskStatus.COMPLETED) {
+				task.setCompletedAt(task.getCompletedAt() == null ? OffsetDateTime.now() : task.getCompletedAt());
+			} else if (request.status() == TaskStatus.CANCELLED) {
+				task.setCompletedAt(null);
 			}
 		}
 		if (request.suggestedChannel() != null) task.setSuggestedChannel(request.suggestedChannel());

@@ -89,4 +89,38 @@ class TaskControllerIntegrationTest extends ApiIntegrationTestBase {
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.completedAt").doesNotExist());
     }
+
+    @Test
+    void updatingTaskToCompletedSetsCompletedAt() throws Exception {
+        String admin = bearer(demoAdminToken());
+        Long agentId = users.findWithCompanyByEmail(DEMO_AGENT).orElseThrow().getId();
+
+        var created = mockMvc.perform(post("/api/v1/tasks")
+                        .header(HttpHeaders.AUTHORIZATION, admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Completar desde actualización","assignedToUserId":%d}
+                                """.formatted(agentId)))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        Long taskId = ((Number) JsonPath.read(
+                created.getResponse().getContentAsString(), "$.id")).longValue();
+
+        mockMvc.perform(patch("/api/v1/tasks/" + taskId)
+                        .header(HttpHeaders.AUTHORIZATION, admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"COMPLETED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.completedAt").isNotEmpty());
+
+        mockMvc.perform(patch("/api/v1/tasks/" + taskId)
+                        .header(HttpHeaders.AUTHORIZATION, admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"CANCELLED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.completedAt").doesNotExist());
+    }
 }

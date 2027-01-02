@@ -121,7 +121,8 @@ public class ConversationService {
 
 		Message queued = new Message();
 		queued.setConversation(conversation);
-		queued.setSender(users.findById(senderUserId).orElse(null));
+		queued.setSender(users.findByIdAndCompanyId(senderUserId, companyId)
+				.orElseThrow(() -> new ResourceNotFoundException("Sender user not found")));
 		queued.setDirection(Direction.OUTBOUND);
 		queued.setBody(request.body().trim());
 		queued.setDeliveryStatus(DeliveryStatus.QUEUED);
